@@ -1,0 +1,114 @@
+// Runs at build time only: turns content.js into static HTML, so the page is
+// complete for search engines and for visitors without JavaScript.
+import { ArrowUpRight, Download, Copy, X, ArrowDown, Mail } from 'lucide';
+import * as c from './content.js';
+import { blueprints } from './blueprints.js';
+import { diagrams } from './diagrams.js';
+import { picture } from './focus.js';
+
+const icon = (node, cls = '') =>
+  `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${node
+    .map(([t, a]) => `<${t} ${Object.entries(a).filter(([k]) => k !== 'key').map(([k, v]) => `${k}="${v}"`).join(' ')}/>`)
+    .join('')}</svg>`;
+const list = (a, cls) => `<ul class="${cls}">${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+const lines = (t) => t.split('|').map((l) => `<span class="ln">${l}</span>`).join(' ');
+
+// Drawings are defined once, then reused by the dim strip, the
+// sharp layer inside the glass, and the stacked phone layout.
+const flow = (p) => {
+  const pic = (i) => `<svg viewBox="-150 -150 300 300" aria-hidden="true"><use href="#d-${p.id}-${i}"/></svg>`;
+  const row = p.stages.map((_, i) => pic(i)).join('');
+  return `<section class="how" style="--n:${p.stages.length}">
+          <svg class="defs" aria-hidden="true"><defs>${diagrams[p.id].map((d, i) => `<g class="dg" id="d-${p.id}-${i}">${d}</g>`).join('')}</defs></svg>
+          <header><h3>How it works</h3><button type="button" class="replay">Play the flow</button></header>
+          <div class="strip" aria-hidden="true"><div class="cells ghost">${row}</div><i class="glass"></i><div class="sharp"><div class="cells">${row}</div></div><i class="rim"></i></div>
+          <ol class="steps">${p.stages.map(([n, t], i) => `<li><button type="button"><span class="pic">${pic(i)}</span><b>${n}</b></button><p>${t}</p></li>`).join('')}</ol>
+        </section>`;
+};
+
+// The full workflow, drawn like an n8n canvas: nodes on a grid, wires between.
+const NW = 176, NH = 66, CX = 224, CY = 112;
+const graph = (b) => {
+  const at = Object.fromEntries(b.graph.nodes.map(([id, x, y]) => [id, [x * CX, y * CY]]));
+  const W = 5 * CX + NW, H = 2 * CY + NH;
+  const wire = ([f, t, label = '']) => {
+    const [ax, ay] = at[f], [bx, by] = at[t], link = label === '~';
+    const flat = ax === bx; // stacked nodes join top to bottom
+    const [x1, y1, x2, y2] = flat ? [ax + NW / 2, ay < by ? ay + NH : ay, bx + NW / 2, ay < by ? by : by + NH] : [ax + NW, ay + NH / 2, bx, by + NH / 2];
+    const k = flat ? 0 : Math.max(24, (x2 - x1) / 2);
+    const mark = label && !link ? (y1 === y2 ? `<text x="${x1 + 9}" y="${y1 + 21}" class="el from">${label}</text>` : `<text x="${x2 - 9}" y="${y2 - 10}" class="el">${label}</text>`) : '';
+    return `<path d="M${x1} ${y1}C${x1 + k} ${y1} ${x2 - k} ${y2} ${x2} ${y2}" class="wire${link ? ' link' : ''}"/>${mark}<circle cx="${x1}" cy="${y1}" r="4" class="port"/><circle cx="${x2}" cy="${y2}" r="4" class="port"/>`;
+  };
+  const node = ([id, , , name, note, kind]) => { const [x, y] = at[id]; return `<g class="node ${kind}" transform="translate(${x} ${y})"><rect width="${NW}" height="${NH}" rx="${kind === 'in' ? 33 : 9}"/><text x="${NW / 2}" y="29">${name}</text><text x="${NW / 2}" y="50" class="note">${note}</text></g>`; };
+  const steps = b.graph.edges.map(([f, t]) => { const n = (id) => b.graph.nodes.find((x) => x[0] === id)[3]; return `${n(f)} to ${n(t)}`; }).join(', ');
+  return `<section class="map"><h3>${b.kind === 'n8n' ? 'The n8n workflow' : 'The agent graph'}</h3>
+          <div class="canvas" tabindex="0" role="group" aria-label="Workflow diagram, scrolls sideways on small screens"><svg viewBox="-8 -8 ${W + 16} ${H + 16}" role="img" aria-label="${steps}">${b.graph.edges.map(wire).join('')}${b.graph.nodes.map(node).join('')}</svg></div>
+          <ul class="legend">${[['in', 'Start or result'], ['ai', 'AI step'], ['tool', 'Rule or tool'], ['human', 'Person']].filter(([k]) => b.graph.nodes.some((n) => n[5] === k)).map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul></section>`;
+};
+// the same node layout, as a compact string the lens can draw
+const lensForm = ({ nodes, edges }) => `flow:${nodes.map(([, x, y]) => `${x},${y}`).join(';')}|${edges.map((e) => e.slice(0, 2).map((id) => nodes.findIndex((n) => n[0] === id)).join('-')).join(',')}`;
+
+const titles = {
+  medlearn: 'MedLearn', transcriber: 'Live|transcriber', shopping: 'Shopping|agents',
+  instruments: 'Instrument|detection', anomaly: 'Machine|anomalies',
+};
+
+const parts = {
+  focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
+  expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3><p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
+  projects: [...c.projects.map((p) => ({ ...p, heading: titles[p.id] })), ...blueprints.map((b) => ({ ...b, form: lensForm(b.graph), tag: 'Solution design' }))].map((p) => `
+    <article class="project" id="${p.id}">
+      <h3 class="huge" data-glass>${lines(p.heading)}</h3>
+      <figure class="stagebox"><div class="stage" data-form="${p.form}" data-energy=".3"></div><figcaption>${p.caption}</figcaption></figure>
+      <div class="brief">
+        ${p.tag ? `<p class="tagline">${p.tag}</p>` : ''}
+        <p class="lead">${p.line}</p>
+        <p class="fact"><b>${p.fact[0]}</b> ${p.fact[1]}</p>
+        <a class="btn" href="#case-${p.id}" data-case="${p.id}">Open case study</a>
+      </div>
+    </article>`).join(''),
+  cases: c.projects.map((p) => `
+    <dialog class="case" id="case-${p.id}" aria-labelledby="t-${p.id}">
+      <div class="case-in" tabindex="-1">
+        <form method="dialog"><button class="close" aria-label="Close case study">${icon(X)}</button></form>
+        <h2 class="huge" id="t-${p.id}">${p.title}</h2>
+        <p class="lead">${p.overview}</p>
+        <div class="two"><section><h3>The problem</h3><p>${p.problem}</p></section>
+        <section><h3>The outcome</h3><p>${p.result}</p></section></div>
+        ${flow(p)}
+        <div class="two"><section><h3>Key features</h3>${list(p.features, 'plain')}</section>
+        <section><h3>Built with</h3>${list(p.tech, 'plain')}</section></div>
+      </div>
+    </dialog>`).join('') + blueprints.map((b) => `
+    <dialog class="case" id="case-${b.id}" aria-labelledby="t-${b.id}">
+      <div class="case-in" tabindex="-1">
+        <form method="dialog"><button class="close" aria-label="Close case study">${icon(X)}</button></form>
+        <p class="tagline">Solution design</p>
+        <h2 class="huge" id="t-${b.id}">${b.title}</h2>
+        <p class="lead">${b.overview}</p>
+        <div class="two"><section><h3>The problem</h3><p>${b.problem}</p></section>
+        <section><h3>The goal</h3><p>${b.goal}</p></section></div>
+        ${flow(b)}
+        ${graph(b)}
+        <div class="two"><section><h3>Safeguards</h3>${list(b.safe, 'plain')}</section>
+        <section><h3>Tools</h3>${list(b.tech, 'plain')}</section></div>
+        <div class="two"><section><h3>What to measure</h3>${list(b.measure, 'plain')}</section>
+        <section><h3>Seen in practice</h3><p><strong>${b.ref.who}</strong> ${b.ref.text}</p><p><a class="link" href="${b.ref.url}" target="_blank" rel="noopener">${b.ref.label} ${icon(ArrowUpRight)}</a></p></section></div>
+      </div>
+    </dialog>`).join(''),
+  more: c.more.map(([n, t]) => `<li><h4>${n}</h4><p>${t}</p></li>`).join(''),
+  timeline: `<div class="years" aria-hidden="true">${[2021, 2022, 2023, 2024, 2025, 2026].map((y) => `<i style="--s:${y}">${y}</i>`).join('')}</div>` +
+    c.timeline.map((t) => `<div class="row${t.s > 2024 ? ' left' : ''}${t.main ? ' main' : ''}" style="--s:${t.s};--e:${t.e ?? 'var(--now)'}"><i class="${t.dot ? 'dot' : 'span'}"></i><span>${t.label}</span></div>`).join(''),
+  jobs: c.jobs.map((j) => `<article class="job"><header><h3>${j.role}</h3><p>${j.org}</p><p>${j.when}</p></header><dl>${j.points.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join(''),
+  impact: c.impact.map((m) => `<li><b>${m.n}</b><div><p>${m.t}</p><small>${m.by}</small></div><div class="bars" role="img" aria-label="Before and after bars"><i style="--w:${m.before}%"></i><i class="now" style="--w:${m.after}%"></i></div></li>`).join(''),
+  certs: c.certs.map(([n, o, d]) => `<li><h4>${n}</h4><p>${o}</p><p>${d}</p></li>`).join(''),
+  courses: c.courses.join(', '),
+  ...c.person,
+  mailShow: c.person.email.replace('@', '<wbr>@'),
+  iUp: icon(ArrowUpRight), iDl: icon(Download), iCopy: icon(Copy), iDown: icon(ArrowDown), iMail: icon(Mail),
+};
+
+export const render = (html) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => {
+  if (!(k in parts)) throw new Error(`index.html uses {{${k}}}, which render.js does not define`);
+  return parts[k];
+});
