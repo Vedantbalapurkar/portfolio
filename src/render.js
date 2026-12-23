@@ -66,7 +66,8 @@ const hundred = (full) => `<svg class="hundred" viewBox="0 0 400 100" role="img"
 
 const parts = {
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
-  expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3><p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
+  expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3>${e.proof ? `<p class="proof">${e.proof}</p>` : ''}<p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
+  everyday: list(c.everyday, 'tech'),
   projects: c.projects.map((p) => `
     <article class="project" id="${p.id}" style="--night:${p.accent[0]};--day:${p.accent[1]}">
       <h3 class="huge" data-glass>${lines(titles[p.id])}</h3>

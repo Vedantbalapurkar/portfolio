@@ -1,4 +1,4 @@
-// Every fact about Vedant lives here and comes from the resume. The agent and n8n case studies are in blueprints.js.
+// Every fact about Vedant lives here and comes from the resume or from Vedant directly. The agent and n8n case studies are in blueprints.js.
 // Edit this file to update the site; no layout code needs to change.
 
 export const person = {
@@ -18,38 +18,46 @@ export const focus = [
   ['Bank SMS', 'Clean records'],
 ];
 
+// What Vedant does, as actions. proof = something already delivered; leave it out if there is nothing to point to.
 export const expertise = [
   {
-    name: 'Agentic AI and multi-agent systems',
-    text: 'Agents that split up a task, call the right tools and hand work to each other.',
-    tech: ['LangChain', 'LangGraph', 'CrewAI', 'n8n', 'Botpress'],
+    name: 'Architecting scalable RAG pipelines',
+    text: 'Retrieval finds the right passage first, so answers come from the source and not from the model’s memory.',
+    tech: ['LlamaIndex', 'LangChain', 'Pinecone', 'ChromaDB', 'FAISS'],
   },
   {
-    name: 'Generative AI and LLMs',
-    text: 'Fine-tuning and applying language, speech and translation models to a specific domain.',
-    tech: ['GPT-4', 'GPT-4o', 'LLaMA', 'Whisper', 'MBART-50', 'Hugging Face', 'ComfyUI'],
+    name: 'Deploying chatbots at scale',
+    proof: 'Deployed a chatbot for 5,000 concurrent customers.',
+    text: 'From the conversation design to the APIs and interface behind it.',
+    tech: ['Botpress', 'FastAPI', 'Flask', 'React', 'Streamlit'],
   },
   {
-    name: 'RAG and AI applications',
-    text: 'Retrieval pipelines and the APIs and interfaces that put them in front of people.',
-    tech: ['LlamaIndex', 'Pinecone', 'ChromaDB', 'FAISS', 'FastAPI', 'Flask', 'Streamlit', 'React'],
+    name: 'Orchestrating multi-agent systems',
+    proof: 'Built a store assistant that handles search, recommendations and the cart in one chat.',
+    text: 'Agents split up a task, call the right tools and hand work to each other.',
+    tech: ['LangGraph', 'CrewAI', 'n8n'],
   },
   {
-    name: 'Machine learning and deep learning',
-    text: 'Regression, classification, clustering, recommendation and forecasting, plus CNNs, RNNs and transformers.',
-    tech: ['Scikit-learn', 'TensorFlow', 'Keras', 'OpenCV', 'NLTK'],
+    name: 'Building real-time speech and vision systems',
+    proof: 'Cut live transcription errors by 35%, and reached 80% accuracy detecting surgical instruments.',
+    text: 'Fast enough to follow a meeting or an operation while it happens.',
+    tech: ['Whisper', 'MBART-50', 'Speaker diarization', 'OpenCV', 'Azure Cognitive Services'],
   },
   {
-    name: 'Cloud, MLOps and deployment',
+    name: 'Predicting failures before they happen',
+    proof: 'Halved manual machine monitoring, and halved network downtime incidents.',
+    text: 'Anomaly detection, forecasting, classification, clustering and recommendation.',
+    tech: ['Scikit-learn', 'TensorFlow', 'Keras', 'NLTK'],
+  },
+  {
+    name: 'Taking fine-tuned models to production',
+    proof: 'Fine-tuned a detection model and deployed it on Azure behind an API.',
     text: 'Versioned, containerised and automated, so a model keeps working after the demo.',
-    tech: ['Microsoft Azure', 'Azure Cognitive Services', 'Docker', 'MLflow', 'DVC', 'GitHub Actions', 'CI/CD', 'Linux', 'Git'],
-  },
-  {
-    name: 'Languages and data',
-    text: 'Exploratory analysis, cleansing, visualization and feature engineering come before any model.',
-    tech: ['Python', 'SQL', 'C++', 'C', 'MySQL', 'PostgreSQL', 'Jupyter', 'Anaconda'],
+    tech: ['GPT-4', 'GPT-4o', 'LLaMA', 'Hugging Face', 'ComfyUI', 'Microsoft Azure', 'Docker', 'MLflow', 'DVC', 'GitHub Actions', 'CI/CD'],
   },
 ];
+
+export const everyday = ['Python', 'SQL', 'C++', 'C', 'MySQL', 'PostgreSQL', 'Jupyter', 'Anaconda', 'Git', 'Linux'];
 
 // fact = a measured result, shown large. Projects without one say what they use instead.
 // hue turns the colour of the lens (radians, 0 = blue); accent is the matching text colour, in the dark and the light theme.

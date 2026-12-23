@@ -87,7 +87,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .about h2{font-size:clamp(32px,4.3vw,70px);line-height:1.06;letter-spacing:-.015em;margin-bottom:34px}
 .about .say p{max-width:60ch;color:var(--soft);font-size:18px}
 .about .say p+p{margin-top:16px}
-.focus{grid-column:1/-1;margin-bottom:clamp(48px,7vw,110px);--cols:minmax(0,1fr) clamp(300px,34vw,520px) minmax(0,.9fr)}
+.focus{grid-column:1/-1;margin-top:clamp(56px,7vw,120px);--cols:minmax(0,1fr) clamp(300px,34vw,520px) minmax(0,.9fr)}
 .focus .ends,.focus li{display:grid;grid-template-columns:var(--cols);align-items:center;column-gap:3vw}
 .ends{color:var(--sky);padding-bottom:14px}
 .ends span:last-child{grid-column:3}
@@ -120,12 +120,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* expertise */
 .expertise{padding-top:var(--gap);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:6vw}
 .expertise>h2{grid-column:1/-1;margin-bottom:clamp(20px,4vw,60px)}
-.expertise .stagebox{position:sticky;top:calc(50svh - min(19vw,35svh));height:min(38vw,70svh);display:grid;place-items:center}
-.expertise .stage{height:100%;aspect-ratio:1;max-width:100%}
+.expertise .stagebox{display:grid;place-items:start center}
+.expertise .stage{position:sticky;top:calc(50svh - min(19vw,35svh));height:min(38vw,70svh);aspect-ratio:1;max-width:100%}
 .skills li[data-group]{border-top:1px solid var(--line);padding:clamp(24px,2.6vw,40px) 0;transition:border-color .5s}
 .skills li[data-group].on{border-color:var(--sky)}
 .skills h3{font-size:clamp(25px,2.7vw,42px);letter-spacing:-.01em}
 .skills p{color:var(--soft);max-width:54ch;margin:10px 0 14px}
+.skills .proof{color:var(--white);font-size:clamp(19px,1.5vw,23px);line-height:1.4;max-width:44ch;margin-bottom:0}
+.skills>h3{border-top:1px solid var(--line);padding-top:clamp(24px,2.6vw,40px);margin-bottom:12px}
 .tech{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:18px}
 .skills .tech{transition:color .5s}
 .skills .on .tech{color:var(--tech)}
@@ -362,8 +364,8 @@ dialog::backdrop{background:none}
   .ends span:last-child{grid-column:2}
   .focus li{row-gap:12px;padding:20px 0;align-items:start}
   .focus .turn{grid-column:1/-1;grid-row:1}
-  .expertise .stagebox{position:static;order:0;height:auto;grid-row:3;margin-bottom:28px}
-  .expertise .stage{width:min(76vw,44svh);height:auto}
+  .expertise .stagebox{grid-row:2;margin-bottom:36px}
+  .expertise .stage{position:relative;top:auto;width:min(76vw,44svh);height:auto}
   .project{display:flex;flex-direction:column;gap:0;min-height:0;padding-block:0 72px}
   .project .stagebox{order:-1}
   .project .stage{width:min(70vw,36svh)}
