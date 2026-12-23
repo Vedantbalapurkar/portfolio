@@ -68,6 +68,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .notch{background:var(--void);display:flex;align-items:center;gap:10px;padding:0 var(--gut) 0 10px;text-decoration:none;font-size:16px;transition:color .25s}
 .notch:hover{color:var(--sky)}
 .burger{display:none}
+@media(min-width:861px) and (max-width:1000px){.logo{font-size:20px}.logo em{padding-left:14px}}
 
 /* hero */
 .hero{position:relative;height:100svh;min-height:620px}
