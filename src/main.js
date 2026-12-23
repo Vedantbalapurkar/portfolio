@@ -46,9 +46,17 @@ function pickSkill() {
 }
 
 /* ---------- case studies: zoom through the glass ---------- */
-const zoom = { v: 0 }; let openId = null, opener = null, timer;
+const zoom = { v: 0 }; let openId = null, opener = null, closing = false, timer;
 const flows = new Map($$('dialog.case').map((d) => [d.id.slice(5), createFlow($('.how', d), still)]));
 const caseId = () => location.hash.match(/^#case-(.+)$/)?.[1];
+/* Leaving a case study returns to the exact spot it was opened from. The spot is kept in the
+   history entry, measured from the article, so it survives a reload or a resized window. */
+const spot = (id) => ({ id, top: document.getElementById(id).getBoundingClientRect().top });
+function returnTo(at) {
+  const el = at && document.getElementById(at.id); if (!el) return;
+  const y = Math.round(scrollY + el.getBoundingClientRect().top - at.top);
+  if (Math.abs(y - scrollY) > 1) lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo({ top: y, behavior: 'instant' });
+}
 function openCase(id) {
   const d = document.getElementById(`case-${id}`); if (!d || openId) return;
   openId = id; opener = document.activeElement; root.classList.add('inside'); lenis?.stop(); root.style.overflow = 'hidden';
@@ -63,12 +71,23 @@ function leaveCase() {
   const id = openId; if (!id) return; openId = null; flows.get(id).stop(); clearTimeout(timer);
   root.classList.remove('inside'); root.style.overflow = ''; lenis?.start();
   gsap.killTweensOf(zoom); gsap.to(zoom, { v: 0, duration: still ? 0 : 0.9, ease: 'power3.inOut' });
-  if (caseId()) history.replaceState(null, '', `#${id}`);
+  // closed with the button or Escape: step back to the entry it was opened from
+  if (caseId()) { if (history.state?.opened) { closing = true; history.back(); } else history.replaceState(null, '', `#${id}`); }
   const back = opener?.dataset?.case ? opener : $(`[data-case="${id}"]`); setTimeout(() => back.focus({ preventScroll: true }), 60);
 }
 $$('dialog.case').forEach((d) => { d.dataset.lenisPrevent = ''; d.addEventListener('close', leaveCase); });
-$$('[data-case]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); history.pushState(null, '', a.hash); openCase(a.dataset.case); }));
-const route = () => { const id = caseId(); if (openId && id !== openId) { const d = document.getElementById(`case-${openId}`); d.open ? d.close() : leaveCase(); } if (id && !openId) { document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); openCase(id); } };
+$$('[data-case]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (openId) return;
+  const at = spot(a.dataset.case);
+  history.scrollRestoration = 'manual'; // otherwise Back makes the browser jump to the address's own position
+  history.replaceState({ at }, ''); history.pushState({ at, opened: true }, '', a.hash); openCase(a.dataset.case);
+}));
+const route = () => {
+  const id = caseId(), at = history.state?.at, leaving = openId || closing; closing = false;
+  if (openId && id !== openId) { const d = document.getElementById(`case-${openId}`); d.open ? d.close() : leaveCase(); }
+  if (id && !openId) { if (at) returnTo(at); else document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); openCase(id); }
+  // some browsers apply their own scroll after this event, so settle it once more right after
+  if (!id && at && leaving) { returnTo(at); setTimeout(returnTo, 0, at); history.scrollRestoration = 'auto'; }
+};
 addEventListener('popstate', route);
 
 /* ---------- motion: things come into focus ---------- */
