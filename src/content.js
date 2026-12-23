@@ -51,6 +51,8 @@ export const expertise = [
   },
 ];
 
+// fact = a measured result, shown large. Projects without one say what they use instead.
+// hue turns the colour of the lens (radians, 0 = blue); accent is the matching text colour.
 export const projects = [
   {
     id: 'medlearn',
@@ -58,7 +60,8 @@ export const projects = [
     title: 'MedLearn',
     line: 'Turns long surgical videos into short, stepwise lessons.',
     caption: 'One recording, cut into the steps a student needs.',
-    fact: ['GPT-4o', 'finds each step of the procedure'],
+    uses: 'Built with GPT-4o and speaker diarization.',
+    hue: -0.5, accent: '#86e6e0',
     overview: 'An AI-powered e-learning platform for surgical training, with one portal for instructors and another for students.',
     problem: 'Surgical procedures are recorded in full, which makes them long and hard to teach from. Instructors needed them as short, structured clips.',
     stages: [
@@ -79,6 +82,7 @@ export const projects = [
     line: 'Real-time, multilingual transcription that runs on premises.',
     caption: 'Rough speech on the left, clean signal on the right.',
     fact: ['35%', 'fewer transcription errors'],
+    hue: 0, accent: '#9accff',
     overview: 'A low-latency live transcriber for client meetings, with translation built in and everything running on premises.',
     problem: 'Global client meetings needed to be easier to follow across languages while they were still happening.',
     stages: [
@@ -97,7 +101,8 @@ export const projects = [
     title: 'Shopping agents',
     line: 'A team of agents that runs an online store’s chat, by text or voice.',
     caption: 'One conversation in the middle, specialist agents around it.',
-    fact: ['LangChain', 'coordinates the agents'],
+    uses: 'Built with LangChain and speech recognition.',
+    hue: 0.62, accent: '#c0b2ff',
     overview: 'An agent-based chatbot for an e-commerce store. Shoppers can search, get recommendations and manage their cart in one conversation.',
     problem: 'The store wanted one assistant to answer questions, suggest the right products and handle the cart.',
     stages: [
@@ -117,6 +122,7 @@ export const projects = [
     line: 'Finds and counts instruments during surgery, in real time.',
     caption: 'Each instrument gets its own bounding box.',
     fact: ['80%', 'detection accuracy'],
+    hue: -0.95, accent: '#8eefc4',
     overview: 'A real-time system that detects and counts medical instruments in surgery and transcribes what is said alongside it.',
     problem: 'Counting instruments and writing up reports by hand leaves room for error.',
     stages: [
@@ -137,6 +143,7 @@ export const projects = [
     line: 'Spots unusual machine behaviour, and lets you ask about it.',
     caption: 'Two normal clusters, and the readings that don’t belong.',
     fact: ['50%', 'less manual monitoring'],
+    hue: 0.98, accent: '#eab2f5',
     overview: 'An anomaly detection system for machine data, paired with a chat interface for querying it.',
     problem: 'Watching machines by hand takes time, and maintenance needed to happen before a failure instead of after it.',
     stages: [

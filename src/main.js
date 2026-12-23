@@ -45,6 +45,16 @@ function pickSkill() {
   skills.forEach((li) => li.classList.toggle('on', li === best)); active = best ? +best.dataset.group : -1;
 }
 
+/* ---------- solution designs: the row you point at takes shape in the lens ---------- */
+const designs = $$('.designs li a'), designStage = $('.designs .stage');
+function showDesign(a) { designs.forEach((x) => x.classList.toggle('on', x === a)); designStage.dataset.form = a.dataset.form; designStage.nextElementSibling.textContent = a.dataset.caption; }
+designs.forEach((a) => { a.onpointerenter = (e) => e.pointerType === 'mouse' && showDesign(a); a.onfocus = () => showDesign(a); });
+if (touch && designs.length) { // no pointer: follow the row in the middle of the screen
+  const mid = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && showDesign(e.target)), { rootMargin: '-50% 0px -50%' });
+  designs.forEach((a) => mid.observe(a));
+}
+showDesign(designs[0]);
+
 /* ---------- case studies: zoom through the glass ---------- */
 const zoom = { v: 0 }; let openId = null, opener = null, closing = false, timer;
 const flows = new Map($$('dialog.case').map((d) => [d.id.slice(5), createFlow($('.how', d), still)]));
@@ -57,32 +67,52 @@ function returnTo(at) {
   const y = Math.round(scrollY + el.getBoundingClientRect().top - at.top);
   if (Math.abs(y - scrollY) > 1) lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo({ top: y, behavior: 'instant' });
 }
+const goTo = (el) => (lenis ? lenis.scrollTo(el, { immediate: true, force: true }) : el.scrollIntoView({ behavior: 'instant' }));
 function openCase(id) {
   const d = document.getElementById(`case-${id}`); if (!d || openId) return;
   openId = id; opener = document.activeElement; root.classList.add('inside'); lenis?.stop(); root.style.overflow = 'hidden';
   gsap.killTweensOf(zoom); gsap.to(zoom, { v: 1, duration: still ? 0 : 1.1, ease: 'power3.inOut' }); clearTimeout(timer);
-  timer = setTimeout(() => {
-    d.showModal(); d.scrollTop = 0; $('.case-in', d).focus({ preventScroll: true });
-    if (!still) gsap.fromTo([...$('.case-in', d).children].slice(1), { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' });
-    flows.get(id).start();
-  }, still ? 0 : 620);
+  timer = setTimeout(() => showCase(id), still ? 0 : 620);
+}
+function showCase(id) {
+  const d = document.getElementById(`case-${id}`);
+  d.showModal(); d.scrollTop = 0; d.classList.remove('scrolled'); $('.case-in', d).focus({ preventScroll: true });
+  if (!still) gsap.fromTo([...$('.case-in', d).children], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' });
+  flows.get(id).start();
+}
+// "Next case study" swaps the content and stays inside the lens. Leaving later still returns to the starting spot.
+function nextCase(id) {
+  const from = openId; if (!from || from === id) return;
+  openId = id; flows.get(from).stop();
+  history.replaceState(history.state, '', `#case-${id}`);
+  showCase(id); document.getElementById(`case-${from}`).close();
 }
 function leaveCase() {
   const id = openId; if (!id) return; openId = null; flows.get(id).stop(); clearTimeout(timer);
   root.classList.remove('inside'); root.style.overflow = ''; lenis?.start();
   gsap.killTweensOf(zoom); gsap.to(zoom, { v: 0, duration: still ? 0 : 0.9, ease: 'power3.inOut' });
   // closed with the button or Escape: step back to the entry it was opened from
-  if (caseId()) { if (history.state?.opened) { closing = true; history.back(); } else history.replaceState(null, '', `#${id}`); }
+  if (caseId()) { if (history.state?.opened) { closing = true; history.back(); } else { history.replaceState(null, '', `#${id}`); goTo(document.getElementById(id)); } }
   const back = opener?.dataset?.case ? opener : $(`[data-case="${id}"]`); setTimeout(() => back.focus({ preventScroll: true }), 60);
 }
-$$('dialog.case').forEach((d) => { d.dataset.lenisPrevent = ''; d.addEventListener('close', leaveCase); });
+$$('dialog.case').forEach((d) => { d.dataset.lenisPrevent = ''; 
+  d.addEventListener('close', () => d.id === `case-${openId}` && leaveCase());
+  d.addEventListener('scroll', () => d.classList.toggle('scrolled', d.scrollTop > 140), { passive: true });
+});
+$$('[data-next]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); nextCase(a.dataset.next); }));
+$$('[data-leave]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  const d = a.closest('dialog'), to = $(a.hash);
+  history.replaceState(null, '', a.hash); leaveCase(); d.close(); history.scrollRestoration = 'auto';
+  setTimeout(() => { goTo(to); $('a', to).focus({ preventScroll: true }); }, 80);
+}));
 $$('[data-case]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (openId) return;
   const at = spot(a.dataset.case);
   history.scrollRestoration = 'manual'; // otherwise Back makes the browser jump to the address's own position
   history.replaceState({ at }, ''); history.pushState({ at, opened: true }, '', a.hash); openCase(a.dataset.case);
 }));
 const route = () => {
-  const id = caseId(), at = history.state?.at, leaving = openId || closing; closing = false;
+  const id = caseId(), at = history.state?.at, leaving = openId || closing || history.scrollRestoration === 'manual'; closing = false;
   if (openId && id !== openId) { const d = document.getElementById(`case-${openId}`); d.open ? d.close() : leaveCase(); }
   if (id && !openId) { if (at) returnTo(at); else document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); openCase(id); }
   // some browsers apply their own scroll after this event, so settle it once more right after
@@ -104,8 +134,11 @@ if (!still) {
   const onView = (el, ...anims) => { plays.set(el, anims); seen.observe(el); };
   const from = (el, vars) => gsap.from(el, { ...vars, paused: true, immediateRender: true });
 
-  $$('main h2:not(.sr), .project .huge, .more h3').forEach((el) => onView(el, from(el, { opacity: 0, filter: 'blur(16px)', duration: 1.1, ease: 'power2.out', clearProps: 'filter,opacity' })));
-  $$('.say p, .skills li[data-group], .brief > *, .more li, .job, .edu h3, .edu p, .edu li, .reach > *').forEach((el) => onView(el, from(el, { opacity: 0, y: 28, duration: 0.9, ease: 'power3.out', clearProps: 'transform,opacity' })));
+  // project titles come into focus like the hero; section titles rise from behind an edge; text simply is there
+  $$('.project .huge, .contact .huge').forEach((el) => onView(el, from(el, { opacity: 0, filter: 'blur(16px)', duration: 1.1, ease: 'power2.out', clearProps: 'filter,opacity' })));
+  $$('.expertise > h2, .journey > h2, .impact > h2').forEach((el) => onView(el, gsap.fromTo(el, { clipPath: 'inset(0 0 100% 0)', y: '.55em' }, { clipPath: 'inset(0 0 -20% 0)', y: 0, duration: 1, ease: 'power4.out', paused: true, immediateRender: true, clearProps: 'clipPath,transform' })));
+  onView($('.designs ul'), from('.designs li', { opacity: 0, x: -28, duration: 0.7, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' }));
+  $$('.impact b').forEach((el) => { const n = parseInt(el.textContent, 10), o = { v: 0 }; onView(el, gsap.to(o, { v: n, duration: 1.4, ease: 'power3.out', paused: true, onUpdate: () => (el.firstChild.data = `${Math.round(o.v)}%`) })); });
   // the glass slides off the raw input and leaves the clean output behind
   $$('.focus li').forEach((li) => onView(li, gsap.timeline({ paused: true, defaults: { ease: 'power2.out', immediateRender: true } })
     .from($('.raw', li), { filter: 'blur(12px)', opacity: 0.3, duration: 0.9, clearProps: 'filter,opacity' })
@@ -117,7 +150,8 @@ if (!still) {
 }
 
 /* ---------- the lens follows the .stage elements in the layout ---------- */
-const stages = $$('.stage').map((el) => ({ el, form: el.dataset.form, energy: +el.dataset.energy, net: el.classList.contains('far') ? 0.1 : 1, glow: el.classList.contains('far') ? 0.3 : 1 }));
+const shaded = $$('[data-shade]');
+const stages = $$('.stage').map((el) => ({ el, get form() { return el.dataset.form; }, hue: +(el.dataset.hue ?? 0), energy: +el.dataset.energy, net: el.classList.contains('far') ? 0.1 : 1, glow: el.classList.contains('far') ? 0.3 : 1 }));
 const titles = $$('[data-glass]');
 const intro = { v: still ? 1 : 0 };
 let lens, masked = null;
@@ -129,7 +163,10 @@ function pose() {
   const A = stages[Math.max(0, i - 1)], B = stages[Math.min(stages.length - 1, i)];
   // stay locked to one stage, then fly quickly to the next
   let f = A === B ? 0 : clamp((mid - A.y) / (B.y - A.y)); const raw = f; f = clamp((f - 0.36) / 0.28); f = f * f * (3 - 2 * f);
-  const p = { x: mix(A.x, B.x, f), y: mix(A.y, B.y, f), r: mix(A.r, B.r, f), energy: mix(A.energy, B.energy, f), net: mix(A.net, B.net, f), form: raw < 0.5 ? A.form : B.form, glow: mix(A.glow, B.glow, f) };
+  const p = { x: mix(A.x, B.x, f), y: mix(A.y, B.y, f), r: mix(A.r, B.r, f), energy: mix(A.energy, B.energy, f), net: mix(A.net, B.net, f), form: raw < 0.5 ? A.form : B.form, glow: mix(A.glow, B.glow, f), hue: mix(A.hue, B.hue, f) };
+  // in flight the lens passes behind text, so it dims on the way
+  const air = Math.sqrt(Math.sin(Math.PI * f)), dim = innerWidth > 860 ? 0.62 : 0.9; p.glow *= 1 - dim * air; p.net *= 1 - dim * air;
+  p.shades = zoom.v < 0.5 ? shaded.map((el) => el.getBoundingClientRect()).filter((b) => b.bottom > -80 && b.top < H + 80) : [];
   p.active = p.form === 'six' ? active : -1;
   p.r *= mix(0.55, 1, intro.v); p.energy *= intro.v; p.glow *= intro.v; p.net *= intro.v;
   if (zoom.v) { const z = zoom.v; p.x = mix(p.x, innerWidth / 2, z); p.y = mix(p.y, mid, z); p.r = mix(p.r, Math.hypot(innerWidth, H) * 0.62, z); p.glow = mix(p.glow, 0.42, z); p.net = mix(p.net, 0.05, z); }

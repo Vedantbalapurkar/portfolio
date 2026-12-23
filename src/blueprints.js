@@ -8,8 +8,8 @@
 export const blueprints = [
   {
     id: 'service', kind: 'agents',
-    heading: 'Service|agents', caption: 'One supervisor in the middle, a specialist on every branch.',
-    fact: ['LangGraph', 'routes each request to a specialist'],
+    caption: 'One supervisor in the middle, a specialist on every branch.',
+    base: 'LangGraph',
     title: 'Customer service agents',
     line: 'A supervisor sends each request to the right specialist agent.',
     overview: 'A telecom support assistant built as a team: one supervisor in front, and specialist agents that can look things up and make changes.',
@@ -37,8 +37,8 @@ export const blueprints = [
   },
   {
     id: 'incident', kind: 'agents',
-    heading: 'Incident|response', caption: 'Three agents investigate side by side, then agree on a cause.',
-    fact: ['LangGraph', 'runs the checks in parallel'],
+    caption: 'Three agents investigate side by side, then agree on a cause.',
+    base: 'LangGraph',
     title: 'Incident response agents',
     line: 'Agents gather the evidence, and an engineer approves the fix.',
     overview: 'When an alert fires, agents check logs, metrics and recent releases at the same time, then hand an engineer a ranked explanation.',
@@ -67,8 +67,8 @@ export const blueprints = [
   },
   {
     id: 'claims', kind: 'agents',
-    heading: 'Claims|agents', caption: 'Every check feeds one summary, and a person decides.',
-    fact: ['CrewAI', 'gives each agent one clear job'],
+    caption: 'Every check feeds one summary, and a person decides.',
+    base: 'CrewAI',
     title: 'Insurance claims agents',
     line: 'Specialist agents prepare a small claim, and a person decides it.',
     overview: 'A claims assistant for simple, high-volume cases such as food spoiled in a power cut, when thousands can arrive after one storm.',
@@ -96,8 +96,8 @@ export const blueprints = [
   },
   {
     id: 'support', kind: 'n8n',
-    heading: 'Ticket|triage', caption: 'Urgent tickets branch off, routine ones get an answer.',
-    fact: ['n8n', 'links email, chat and Slack'],
+    caption: 'Urgent tickets branch off, routine ones get an answer.',
+    base: 'n8n',
     title: 'Support ticket triage',
     line: 'Sorts every ticket, answers the routine ones and escalates the rest.',
     overview: 'An n8n workflow that takes tickets from email, chat and forms, drafts answers from the help centre and asks a person when it isn’t sure.',
@@ -125,8 +125,8 @@ export const blueprints = [
   },
   {
     id: 'invoices', kind: 'n8n',
-    heading: 'Invoice|matching', caption: 'Clean invoices go straight on, the rest stop for approval.',
-    fact: ['n8n', 'matches order, delivery and bill'],
+    caption: 'Clean invoices go straight on, the rest stop for approval.',
+    base: 'n8n',
     title: 'Invoice matching',
     line: 'Reads supplier invoices, checks them and asks before anything is paid.',
     overview: 'An n8n workflow for accounts payable that turns emailed invoices into checked, approved ledger entries.',
@@ -153,8 +153,8 @@ export const blueprints = [
   },
   {
     id: 'leads', kind: 'n8n',
-    heading: 'Lead|scoring', caption: 'One path in, and strong leads split off at the end.',
-    fact: ['n8n', 'takes a lead from form to CRM'],
+    caption: 'One path in, and strong leads split off at the end.',
+    base: 'n8n',
     title: 'Lead scoring',
     line: 'Researches and scores new leads, then alerts sales to the good ones.',
     overview: 'An n8n workflow that takes a name and an email from a form and gives the sales team a complete, scored record.',

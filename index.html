@@ -25,7 +25,7 @@
 <header class="bar">
   <a class="logo" href="#top" aria-label="Vedant Balapurkar, back to top"><span>VEDANT</span><em>B<span class="long">ALAPURKAR</span></em></a>
   <nav id="menu" aria-label="Main">
-    <a href="#about">About</a><a href="#expertise">Expertise</a><a href="#work">Work</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
+    <a href="#about">About</a><a href="#work">Work</a><a href="#expertise">Expertise</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
   </nav>
   <a class="notch" href="{{resume}}" download>Resume {{iDl}}</a>
   <button class="notch burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
@@ -35,8 +35,8 @@
 <section id="top" class="hero">
   <div class="stage" data-form="sphere" data-energy="1"></div>
   <h1 class="huge" data-glass><span class="ln">Models</span> <span class="ln">that go</span> <span class="ln">to work</span></h1>
-  <p class="lead">Vedant Balapurkar is a senior AI engineer building agents, RAG and speech systems for real businesses.</p>
-  <p class="acts"><a class="btn" href="{{resume}}" download>Download resume</a><a class="link" href="#contact">Get in touch</a></p>
+  <p class="lead" data-shade>Vedant Balapurkar is a senior AI engineer building agents, RAG and speech systems for real businesses.</p>
+  <p class="acts" data-shade><a class="btn" href="{{resume}}" download>Download resume</a><a class="link" href="#contact">Get in touch</a></p>
   <a class="down" href="#about" aria-label="Scroll to About">{{iDown}}</a>
 </section>
 
@@ -47,22 +47,27 @@
     <p>I’m a senior AI engineer in Pune. I design and ship agentic systems, fine-tuned language and speech models, and RAG pipelines for healthcare training, retail, ESG, sales and machine maintenance. That work has cut transcription errors by 35% and manual monitoring by 50%.</p>
     <p>I take a project from the business problem to a deployed system. I choose and fine-tune the models, design how the agents work together, and deliver the APIs and interfaces around them. I also lead and mentor an AI/ML team, and oversee its projects through to delivery.</p>
   </div>
-  <div class="focus">
-    <p class="ends" aria-hidden="true"><span>What comes in</span><span>What you get</span></p>
-    <ul aria-label="What comes in, and what you get">{{focus}}</ul>
-  </div>
-</section>
-
-<section id="expertise" class="pad expertise">
-  <h2 class="huge">Expertise</h2>
-  <ol class="skills">{{expertise}}</ol>
-  <div class="stagebox"><div class="stage" data-form="six" data-energy=".22"></div></div>
 </section>
 
 <section id="work" class="pad work">
   <h2 class="sr">Featured projects</h2>
   {{projects}}
   <div class="more"><h3>More projects I’ve built</h3><ul>{{more}}</ul></div>
+  <div class="designs">
+    <h3>Agent and n8n solution designs</h3>
+    <ul>{{designs}}</ul>
+    <figure class="stagebox"><div class="stage" data-form="{{firstDesign}}" data-energy=".26"></div><figcaption aria-hidden="true"></figcaption></figure>
+  </div>
+</section>
+
+<section id="expertise" class="pad expertise">
+  <h2 class="huge">Expertise</h2>
+  <div class="focus">
+    <p class="ends" aria-hidden="true"><span>What comes in</span><span>What you get</span></p>
+    <ul aria-label="What comes in, and what you get">{{focus}}</ul>
+  </div>
+  <ol class="skills">{{expertise}}</ol>
+  <div class="stagebox"><div class="stage" data-form="six" data-energy=".22"></div></div>
 </section>
 
 <section id="journey" class="pad journey">
@@ -84,13 +89,13 @@
     <h3>B.Tech in Artificial Intelligence and Machine Learning</h3>
     <p>Acropolis Institute of Technology and Research, Indore<br>July 2020 to June 2024, CGPA 7.81</p>
     <p class="dim">{{courses}}.</p></div>
-  <div><h2>Certifications</h2><ul>{{certs}}</ul></div>
+  <div data-shade><h2>Certifications</h2><ul>{{certs}}</ul></div>
 </section>
 
 <section id="contact" class="contact">
   <div class="stage" data-form="v" data-energy=".82"></div>
   <h2 class="huge" data-glass><span class="ln">Bring me</span> <span class="ln">the messy</span> <span class="ln">problem</span></h2>
-  <div class="reach">
+  <div class="reach" data-shade>
     <p class="lead">I’d like to hear about AI roles, collaborations and hard problems.</p>
     <p class="mail"><a href="mailto:{{email}}">{{mailShow}}</a><button id="copy" data-mail="{{email}}" aria-label="Copy email address">{{iCopy}}<span role="status"></span></button></p>
     <p class="acts"><a class="link" href="{{linkedin}}" target="_blank" rel="noopener">LinkedIn {{iUp}}</a><a class="link" href="{{github}}" target="_blank" rel="noopener">GitHub {{iUp}}</a><a class="link" href="{{resume}}" download>Resume {{iDl}}</a></p>

@@ -9,6 +9,10 @@ import { formation, N } from './formations.js';
 const NOISE = `
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float g(float x, float w){ return exp(-x*x/(w*w)); }`;
+// turn a colour around the grey axis, so each project can have its own light
+const HUE = `
+uniform float hue;
+vec3 tint(vec3 k){ const vec3 x = vec3(.57735); float s = sin(hue), q = cos(hue); return max(k*q + cross(x, k)*s + x*dot(x, k)*(1. - q), 0.); }`;
 
 // Pass 1: drifting ribbons of light. They are soft, so a small texture is enough,
 // which leaves the budget for drawing the glass at full sharpness.
@@ -35,11 +39,14 @@ float bend(float r2){ return .86 + .14*r2; }`;
 
 // Pass 2: the world, and a clear glass ball in front of it.
 const LENS = `
-varying vec2 v; uniform float energy, glow; uniform sampler2D aurora; ${INK} ${NOISE}
+varying vec2 v; uniform float energy, glow; uniform sampler2D aurora; uniform vec4 shade[2]; ${INK} ${NOISE} ${HUE}
+// quieter light behind blocks of text, so they stay readable
+float calm(vec4 b, vec2 p){ return b.z <= 0. ? 0. : 1. - smoothstep(0., .34, length(max(abs(p - b.xy) - b.zw, 0.))); }
 vec3 aur(vec2 p){ return texture2D(aurora, p / vec2(a + .5, 1.6) * .5 + .5).rgb; }
 void main(){
   vec2 p = v * vec2(a, 1.), d = (p - c) / R; float r2 = dot(d,d), r = sqrt(r2), px = fwidth(r);
-  vec3 k = aur(p) * energy + vec3(.006,.007,.012);
+  float quiet = 1. - .58*max(calm(shade[0], p), calm(shade[1], p));
+  vec3 k = tint(aur(p)) * energy * quiet + vec3(.006,.007,.012);
   k *= 1. - .55*g(max(r, 1.) - 1., .09);
   if (r < 1. + px) {
     float q = min(r, 1.), z = sqrt(1. - q*q);
@@ -60,7 +67,7 @@ void main(){
     // one soft window reflection, following the curve of the glass
     float ang = atan(d.y, d.x), arc = smoothstep(.62, .2, abs(ang - 2.25));
     i += vec3(.8,.9,1.) * arc * smoothstep(.835, .86, q) * smoothstep(.935, .9, q) * .2;
-    i *= glow;
+    i = tint(i) * glow * mix(1., quiet, .8);
     if (hasText > .001) { // the headline, bent by the glass
       float m = bend(r2);
       vec2 e = abs((p - box.xy)/box.zw - .5)*box.zw; // calm the reflections behind the letters
@@ -90,14 +97,14 @@ void main(){
   gl_PointSize = max(ps, .001) + 2.; if (sz < .02) gl_Position = vec4(9.);
 }`;
 const DOT_F = `
-uniform float alpha; ${INK} ${CLEAR}
+uniform float alpha; ${INK} ${CLEAR} ${HUE}
 varying float dp, b, hh, ps; varying vec2 P;
 void main(){
   float r = length(gl_PointCoord - .5) * (ps + 2.), R0 = ps * .5;       // in pixels
   float solid = 1. - smoothstep(-.7, .7, r - R0*mix(1., .46, hh));
   float ring = hh * (1. - smoothstep(0., 1.2, abs(r - R0*.88) - .35)) * .75;
   float o = max(solid, ring) * alpha * min(b, 1.) * mix(.45 + .55*dp, 1., hh);
-  gl_FragColor = vec4(mix(vec3(.66,.82,1.), vec3(1.), hh), o * clearOf((gl_PointCoord*0.) + P));
+  gl_FragColor = vec4(mix(tint(vec3(.66,.82,1.)), vec3(1.), hh), o * clearOf((gl_PointCoord*0.) + P));
 }`;
 // every connection is a real stroke with smooth edges, not a one-pixel line
 const LINE_V = `
@@ -111,11 +118,11 @@ void main(){
   gl_Position = vec4(q / vec2(a, 1.), 0., 1.);
 }`;
 const LINE_F = `
-uniform float alpha, wide; ${INK} ${CLEAR}
+uniform float alpha, wide; ${INK} ${CLEAR} ${HUE}
 varying float dp, b, sd; varying vec2 P;
 void main(){
   float o = 1. - smoothstep(wide*.5 - .6, wide*.5 + .6, abs(sd));
-  gl_FragColor = vec4(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp), o * alpha * b * (.3 + .7*dp) * clearOf(P));
+  gl_FragColor = vec4(tint(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp)), o * alpha * b * (.3 + .7*dp) * clearOf(P));
 }`;
 
 /* ---------- scene ---------- */
@@ -125,6 +132,7 @@ export function createLens(canvas, { still, touch }) {
   const U = {
     t: { value: 0 }, a: { value: 1 }, R: { value: 0.001 }, c: { value: new Vector2() }, energy: { value: 0 }, glow: { value: 1 },
     mouse: { value: new Vector2(9, 9) }, hasText: { value: 0 }, box: { value: new Vector4(0, 0, 1, 1) }, text: { value: null }, aurora: { value: null },
+    hue: { value: 0 }, shade: { value: [new Vector4(), new Vector4()] },
   };
   const full = (fragmentShader) => { const o = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader })); o.frustumCulled = false; o.renderOrder = -1; return o; };
   const rt = new WebGLRenderTarget(448, 224, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
@@ -208,7 +216,8 @@ export function createLens(canvas, { still, touch }) {
     m.x += (m.tx - m.x) * 0.06; m.y += (m.ty - m.y) * 0.06;
     const drift = still ? 0 : 0.02, [cx, cy] = toP(pose.x, pose.y);
     U.c.value.set(cx + m.x * drift, cy + m.y * drift); U.R.value = Math.max(0.0001, pose.r / (h / 2));
-    U.energy.value = pose.energy; U.glow.value = pose.glow ?? 1;
+    U.energy.value = pose.energy; U.glow.value = pose.glow ?? 1; U.hue.value = pose.hue ?? 0;
+    U.shade.value.forEach((s, i) => { const b = pose.shades?.[i]; if (!b) return s.set(0, 0, 0, 0); const [x, y] = toP(b.left + b.width / 2, b.top + b.height / 2); s.set(x, y, b.width / h, b.height / h); });
     U.mouse.value.set(m.seen && !touch ? m.x * U.a.value : 9, m.y);
     setForm(pose.form);
 

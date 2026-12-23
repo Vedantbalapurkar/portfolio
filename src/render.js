@@ -1,6 +1,6 @@
 // Runs at build time only: turns content.js into static HTML, so the page is
 // complete for search engines and for visitors without JavaScript.
-import { ArrowUpRight, Download, Copy, X, ArrowDown, Mail } from 'lucide';
+import { ArrowUpRight, Download, Copy, X, ArrowDown, ArrowRight, Mail } from 'lucide';
 import * as c from './content.js';
 import { blueprints } from './blueprints.js';
 import { diagrams } from './diagrams.js';
@@ -53,24 +53,33 @@ const titles = {
   instruments: 'Instrument|detection', anomaly: 'Machine|anomalies',
 };
 
+// a slim bar keeps the close button off the text as the case study scrolls
+const topbar = (t) => `<form method="dialog" class="topbar"><span aria-hidden="true">${t}</span><button class="close" aria-label="Close case study">${icon(X)}</button></form>`;
+const order = [...c.projects, ...blueprints];
+const onward = (id) => {
+  const next = order[(order.findIndex((p) => p.id === id) + 1) % order.length];
+  return `<nav class="onward" aria-label="Where to next"><a class="next" href="#case-${next.id}" data-next="${next.id}"><span>Next case study</span><b>${next.title}</b><i aria-hidden="true">${icon(ArrowRight)}</i></a><a class="btn" href="#contact" data-leave>Get in touch</a></nav>`;
+};
+
 const parts = {
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
   expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3><p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
-  projects: [...c.projects.map((p) => ({ ...p, heading: titles[p.id] })), ...blueprints.map((b) => ({ ...b, form: lensForm(b.graph), tag: 'Solution design' }))].map((p) => `
-    <article class="project" id="${p.id}">
-      <h3 class="huge" data-glass>${lines(p.heading)}</h3>
-      <figure class="stagebox"><div class="stage" data-form="${p.form}" data-energy=".3"></div><figcaption>${p.caption}</figcaption></figure>
+  projects: c.projects.map((p) => `
+    <article class="project" id="${p.id}" style="--accent:${p.accent}">
+      <h3 class="huge" data-glass>${lines(titles[p.id])}</h3>
+      <figure class="stagebox"><div class="stage" data-form="${p.form}" data-energy=".3" data-hue="${p.hue}"></div><figcaption>${p.caption}</figcaption></figure>
       <div class="brief">
-        ${p.tag ? `<p class="tagline">${p.tag}</p>` : ''}
         <p class="lead">${p.line}</p>
-        <p class="fact"><b>${p.fact[0]}</b> ${p.fact[1]}</p>
+        ${p.fact ? `<p class="fact"><b>${p.fact[0]}</b> ${p.fact[1]}</p>` : `<p class="uses">${p.uses}</p>`}
         <a class="btn" href="#case-${p.id}" data-case="${p.id}">Open case study</a>
       </div>
     </article>`).join(''),
+  designs: blueprints.map((b) => `<li id="${b.id}"><a href="#case-${b.id}" data-case="${b.id}" data-form="${lensForm(b.graph)}" data-caption="${b.caption}"><b>${b.title}</b><span>${b.line}</span><em>${b.base}</em></a></li>`).join(''),
+  firstDesign: lensForm(blueprints[0].graph),
   cases: c.projects.map((p) => `
     <dialog class="case" id="case-${p.id}" aria-labelledby="t-${p.id}">
+      ${topbar(p.title)}
       <div class="case-in" tabindex="-1">
-        <form method="dialog"><button class="close" aria-label="Close case study">${icon(X)}</button></form>
         <h2 class="huge" id="t-${p.id}">${p.title}</h2>
         <p class="lead">${p.overview}</p>
         <div class="two"><section><h3>The problem</h3><p>${p.problem}</p></section>
@@ -78,11 +87,12 @@ const parts = {
         ${flow(p)}
         <div class="two"><section><h3>Key features</h3>${list(p.features, 'plain')}</section>
         <section><h3>Built with</h3>${list(p.tech, 'plain')}</section></div>
+        ${onward(p.id)}
       </div>
     </dialog>`).join('') + blueprints.map((b) => `
     <dialog class="case" id="case-${b.id}" aria-labelledby="t-${b.id}">
+      ${topbar(b.title)}
       <div class="case-in" tabindex="-1">
-        <form method="dialog"><button class="close" aria-label="Close case study">${icon(X)}</button></form>
         <p class="tagline">Solution design</p>
         <h2 class="huge" id="t-${b.id}">${b.title}</h2>
         <p class="lead">${b.overview}</p>
@@ -94,6 +104,7 @@ const parts = {
         <section><h3>Tools</h3>${list(b.tech, 'plain')}</section></div>
         <div class="two"><section><h3>What to measure</h3>${list(b.measure, 'plain')}</section>
         <section><h3>Seen in practice</h3><p><strong>${b.ref.who}</strong> ${b.ref.text}</p><p><a class="link" href="${b.ref.url}" target="_blank" rel="noopener">${b.ref.label} ${icon(ArrowUpRight)}</a></p></section></div>
+        ${onward(b.id)}
       </div>
     </dialog>`).join(''),
   more: c.more.map(([n, t]) => `<li><h4>${n}</h4><p>${t}</p></li>`).join(''),
