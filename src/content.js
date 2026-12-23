@@ -196,13 +196,22 @@ export const jobs = [
   },
 ];
 
-// before/after are bar lengths in percent
+// What each case study changed. Use a percentage only if it was really measured:
+// full = how many dots of 100 stay filled, and dots explains them.
+// Otherwise n is a plain count of what was built, and art picks a drawing from focus.js.
 export const impact = [
-  { n: '60%', t: 'fewer data entry errors', by: 'Bank SMS extraction', before: 100, after: 40 },
-  { n: '50%', t: 'less manual monitoring', by: 'Machine anomaly detection', before: 100, after: 50 },
-  { n: '50%', t: 'fewer network downtime incidents', by: 'SNMP forecasting', before: 100, after: 50 },
-  { n: '35%', t: 'fewer transcription errors', by: 'Live transcriber', before: 100, after: 65 },
-  { n: '15%', t: 'more effective outreach', by: 'Sales outreach automation', before: 87, after: 100 },
+  { id: 'transcriber', n: '35%', t: 'fewer transcription errors', full: 65, dots: 'Hollow dots are errors that no longer happen, out of every 100.' },
+  { id: 'instruments', n: '80%', t: 'detection accuracy', full: 80, dots: 'Filled dots are correct detections, out of every 100.' },
+  { id: 'anomaly', n: '50%', t: 'less manual monitoring', full: 50, dots: 'Hollow dots are monitoring work that people no longer do.' },
+  { id: 'medlearn', n: '4', t: 'steps automated: transcripts, speakers, clips and metadata', art: 0, dots: 'One long recording becomes short, stepwise clips.' },
+  { id: 'shopping', n: '4', t: 'jobs in one chat: questions, search, recommendations and cart', art: 6, dots: 'Separate tasks become a single conversation.' },
+];
+
+// measured results from work that has no case study
+export const alsoMeasured = [
+  ['60%', 'fewer data entry errors', 'Bank SMS extraction, MoreYeahs'],
+  ['50%', 'fewer network downtime incidents', 'SNMP forecasting, MoreYeahs'],
+  ['15%', 'more effective outreach', 'Sales outreach automation, Futurism Technologies'],
 ];
 
 export const certs = [

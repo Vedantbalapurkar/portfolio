@@ -61,6 +61,9 @@ const onward = (id) => {
   return `<nav class="onward" aria-label="Where to next"><a class="next" href="#case-${next.id}" data-next="${next.id}"><span>Next case study</span><b>${next.title}</b><i aria-hidden="true">${icon(ArrowRight)}</i></a><a class="btn" href="#contact" data-leave>Get in touch</a></nav>`;
 };
 
+// a hundred dots, the last ones hollow
+const hundred = (full) => `<svg class="hundred" viewBox="0 0 400 100" role="img" aria-label="${full} of 100 dots are filled">${Array.from({ length: 100 }, (_, i) => `<circle cx="${10 + (i % 20) * 20}" cy="${10 + Math.floor(i / 20) * 20}" r="6.2"${i < full ? '' : ' class="off"'}/>`).join('')}</svg>`;
+
 const parts = {
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
   expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3><p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
@@ -111,7 +114,13 @@ const parts = {
   timeline: `<div class="years" aria-hidden="true">${[2021, 2022, 2023, 2024, 2025, 2026].map((y) => `<i style="--s:${y}">${y}</i>`).join('')}</div>` +
     c.timeline.map((t) => `<div class="row${t.s > 2024 ? ' left' : ''}${t.main ? ' main' : ''}" style="--s:${t.s};--e:${t.e ?? 'var(--now)'}"><i class="${t.dot ? 'dot' : 'span'}"></i><span>${t.label}</span></div>`).join(''),
   jobs: c.jobs.map((j) => `<article class="job"><header><h3>${j.role}</h3><p>${j.org}</p><p>${j.when}</p></header><dl>${j.points.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join(''),
-  impact: c.impact.map((m) => `<li><b>${m.n}</b><div><p>${m.t}</p><small>${m.by}</small></div><div class="bars" role="img" aria-label="Before and after bars"><i style="--w:${m.before}%"></i><i class="now" style="--w:${m.after}%"></i></div></li>`).join(''),
+  impact: c.impact.map((m) => {
+    const p = c.projects.find((x) => x.id === m.id);
+    return `<li style="--accent:${p.accent}">
+      <div class="gain"><a class="link" href="#case-${p.id}" data-case="${p.id}">${p.title} ${icon(ArrowRight)}</a><b class="num">${m.n}</b><p>${m.t}</p></div>
+      <figure>${m.full ? hundred(m.full) : picture(m.art)}<figcaption>${m.dots}</figcaption></figure></li>`;
+  }).join(''),
+  also: c.alsoMeasured.map(([n, t, by]) => `<li><b class="num">${n}</b><p>${t}</p><small>${by}</small></li>`).join(''),
   certs: c.certs.map(([n, o, d]) => `<li><h4>${n}</h4><p>${o}</p><p>${d}</p></li>`).join(''),
   courses: c.courses.join(', '),
   ...c.person,

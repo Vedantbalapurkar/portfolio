@@ -138,7 +138,7 @@ if (!still) {
   $$('.project .huge, .contact .huge').forEach((el) => onView(el, from(el, { opacity: 0, filter: 'blur(16px)', duration: 1.1, ease: 'power2.out', clearProps: 'filter,opacity' })));
   $$('.expertise > h2, .journey > h2, .impact > h2').forEach((el) => onView(el, gsap.fromTo(el, { clipPath: 'inset(0 0 100% 0)', y: '.55em' }, { clipPath: 'inset(0 0 -20% 0)', y: 0, duration: 1, ease: 'power4.out', paused: true, immediateRender: true, clearProps: 'clipPath,transform' })));
   onView($('.designs ul'), from('.designs li', { opacity: 0, x: -28, duration: 0.7, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' }));
-  $$('.impact b').forEach((el) => { const n = parseInt(el.textContent, 10), o = { v: 0 }; onView(el, gsap.to(o, { v: n, duration: 1.4, ease: 'power3.out', paused: true, onUpdate: () => (el.firstChild.data = `${Math.round(o.v)}%`) })); });
+  $$('.impact .num').forEach((el) => { const n = parseInt(el.textContent, 10), unit = el.textContent.replace(/\d+/, ''), o = { v: 0 }; onView(el, gsap.to(o, { v: n, duration: 1.4, ease: 'power3.out', paused: true, onUpdate: () => (el.firstChild.data = `${Math.round(o.v)}${unit}`) })); });
   // the glass slides off the raw input and leaves the clean output behind
   $$('.focus li').forEach((li) => onView(li, gsap.timeline({ paused: true, defaults: { ease: 'power2.out', immediateRender: true } })
     .from($('.raw', li), { filter: 'blur(12px)', opacity: 0.3, duration: 0.9, clearProps: 'filter,opacity' })
@@ -146,7 +146,11 @@ if (!still) {
     .from([...$('.out', li).children], { opacity: 0, x: -16, duration: 0.5, stagger: 0.05 }, 0.75)
     .from($('.use', li), { opacity: 0, x: -20, duration: 0.7, clearProps: 'transform,opacity' }, 0.85)));
   onView($('.chart'), from('.row i', { clipPath: 'inset(-9px 100% -9px 0)', duration: 1.2, stagger: 0.12, ease: 'power3.inOut', clearProps: 'clipPath' }), from('.row span', { opacity: 0, duration: 0.7, stagger: 0.12, delay: 0.5 }));
-  $$('.impact li').forEach((li) => onView(li, from($('.now', li), { width: $('.bars i', li).style.getPropertyValue('--w'), duration: 1.5, ease: 'power3.inOut', clearProps: 'width' })));
+  // the hundred dots: improvements empty out, correct detections fill in
+  $$('.hundred').forEach((el) => {
+    const hits = $('[data-case="instruments"]', el.closest('li'));
+    onView(el, from($$(hits ? 'circle:not(.off)' : '.off', el), { fillOpacity: hits ? 0 : 1, duration: 0.4, stagger: { amount: 1 }, delay: 0.3, clearProps: 'fillOpacity' }));
+  });
 }
 
 /* ---------- the lens follows the .stage elements in the layout ---------- */

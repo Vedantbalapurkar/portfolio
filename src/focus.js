@@ -1,5 +1,5 @@
 // Small drawings for the "what comes in, what you get" list, in the order of
-// `focus` in content.js. Each picture is 340 x 76: input on the left, output on the right.
+// `focus` in content.js, plus one for the shopping agents in Measured impact. Each picture is 340 x 76: input on the left, output on the right.
 const path = (d, c = '') => `<path d="${d}"${c && ` class="${c}"`}/>`;
 const box = (x, y, w, h, c = '', r = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${c && ` class="${c}"`}/>`;
 const dot = (x, y, r, c = '') => `<circle cx="${x}" cy="${y}" r="${r}"${c && ` class="${c}"`}/>`;
@@ -19,6 +19,8 @@ const raw = [
   `<g transform="rotate(-9 30 38)">${box(8, 16, 46, 44, 'fill') + path('M14 52l12-15 9 9 6-6 8 12') + dot(42, 27, 3.5)}</g><g transform="rotate(7 88 38)">${box(66, 14, 46, 46, 'fill') + path('M80 26h18l-3 26H83zM85 26c0-8 8-8 8 0')}</g>`,
   // a crowded text message
   path('M14 10h98a8 8 0 0 1 8 8v32a8 8 0 0 1-8 8H36L22 70V58h-8a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z', 'fill') + path('M17 23h30m5 0h9m6 0h38M17 34h12m5 0h36m6 0h31M17 45h40m6 0h16'),
+  // separate jobs: search, recommend, cart
+  dot(20, 35, 11) + path('M28 43l9 9') + path('M64 22l5 10 11 1.6-8 7.8 2 11-10-5.2-10 5.2 2-11-8-7.8 11-1.6z') + path('M92 24h6l5 22h18l5-16h-26') + dot(105, 54, 3) + dot(119, 54, 3),
 ];
 
 const clean = [
@@ -34,6 +36,8 @@ const clean = [
   range(3, (i) => box(218, 12 + i * 20, [58, 84, 112][i], 12, i ? '' : 'on', 3)),
   // a tidy table
   box(218, 11, 114, 54) + path('M218 29h114M218 47h114M256 11v54M298 11v54') + path('M226 20h20M264 20h24M306 20h16', 'hi') + path('M226 38h20M264 38h16M306 38h16M226 56h14M264 56h24M306 56h16'),
+  // one conversation
+  path('M224 8h64a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-50l-10 8v-8h-4a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z') + path('M230 20h46', 'hi') + path('M260 40h64a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-2v8l-10-8h-52a6 6 0 0 1-6-6V46a6 6 0 0 1 6-6z', 'on') + path('M268 52h42', 'hi'),
 ];
 
 export const picture = (i) => `<svg class="turn" viewBox="0 0 340 76" aria-hidden="true">
