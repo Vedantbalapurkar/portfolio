@@ -11,6 +11,25 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, f) 
 // "present" keeps moving on the timeline without a rebuild
 { const d = new Date(); root.style.setProperty('--now', Math.max(2026.5, d.getFullYear() + (d.getMonth() + d.getDate() / 31) / 12).toFixed(2)); }
 
+/* ---------- light and dark: the new theme opens from the switch like a lens ---------- */
+const mode = $('#mode'), themeColor = $('meta[name="theme-color"]');
+const isLight = () => root.dataset.theme === 'light';
+function paintTheme(light) {
+  if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+  themeColor.content = light ? '#f3f6fb' : '#07080c';
+  mode.setAttribute('aria-label', `Switch to ${light ? 'dark' : 'light'} theme`);
+}
+paintTheme(isLight());
+mode.onclick = () => {
+  const light = !isLight(), b = mode.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch { /* private mode: the choice lasts for this visit */ }
+  const apply = () => { paintTheme(light); if (lens) draw(0); };
+  if (still || !document.startViewTransition) return apply();
+  document.startViewTransition(apply).ready.then(() => root.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] },
+    { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+};
+
 /* ---------- scrolling and navigation ---------- */
 const lenis = !still && !touch ? new Lenis({ anchors: true, lerp: 0.12 }) : null;
 if (lenis) gsap.ticker.lagSmoothing(0);
@@ -170,6 +189,7 @@ function pose() {
   const p = { x: mix(A.x, B.x, f), y: mix(A.y, B.y, f), r: mix(A.r, B.r, f), energy: mix(A.energy, B.energy, f), net: mix(A.net, B.net, f), form: raw < 0.5 ? A.form : B.form, glow: mix(A.glow, B.glow, f), hue: mix(A.hue, B.hue, f) };
   // in flight the lens passes behind text, so it dims on the way
   const air = Math.sqrt(Math.sin(Math.PI * f)), dim = innerWidth > 860 ? 0.62 : 0.9; p.glow *= 1 - dim * air; p.net *= 1 - dim * air;
+  p.light = isLight() ? 1 : 0;
   p.shades = zoom.v < 0.5 ? shaded.map((el) => el.getBoundingClientRect()).filter((b) => b.bottom > -80 && b.top < H + 80) : [];
   p.active = p.form === 'six' ? active : -1;
   p.r *= mix(0.55, 1, intro.v); p.energy *= intro.v; p.glow *= intro.v; p.net *= intro.v;

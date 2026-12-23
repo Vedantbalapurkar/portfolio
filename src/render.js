@@ -1,6 +1,6 @@
 // Runs at build time only: turns content.js into static HTML, so the page is
 // complete for search engines and for visitors without JavaScript.
-import { ArrowUpRight, Download, Copy, X, ArrowDown, ArrowRight, Mail } from 'lucide';
+import { ArrowUpRight, Download, Copy, X, ArrowDown, ArrowRight, Mail, Moon, Sun } from 'lucide';
 import * as c from './content.js';
 import { blueprints } from './blueprints.js';
 import { diagrams } from './diagrams.js';
@@ -68,7 +68,7 @@ const parts = {
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
   expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3><p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
   projects: c.projects.map((p) => `
-    <article class="project" id="${p.id}" style="--accent:${p.accent}">
+    <article class="project" id="${p.id}" style="--night:${p.accent[0]};--day:${p.accent[1]}">
       <h3 class="huge" data-glass>${lines(titles[p.id])}</h3>
       <figure class="stagebox"><div class="stage" data-form="${p.form}" data-energy=".3" data-hue="${p.hue}"></div><figcaption>${p.caption}</figcaption></figure>
       <div class="brief">
@@ -116,7 +116,7 @@ const parts = {
   jobs: c.jobs.map((j) => `<article class="job"><header><h3>${j.role}</h3><p>${j.org}</p><p>${j.when}</p></header><dl>${j.points.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join(''),
   impact: c.impact.map((m) => {
     const p = c.projects.find((x) => x.id === m.id);
-    return `<li style="--accent:${p.accent}">
+    return `<li style="--night:${p.accent[0]};--day:${p.accent[1]}">
       <div class="gain"><a class="link" href="#case-${p.id}" data-case="${p.id}">${p.title} ${icon(ArrowRight)}</a><b class="num">${m.n}</b><p>${m.t}</p></div>
       <figure>${m.full ? hundred(m.full) : picture(m.art)}<figcaption>${m.dots}</figcaption></figure></li>`;
   }).join(''),
@@ -125,7 +125,7 @@ const parts = {
   courses: c.courses.join(', '),
   ...c.person,
   mailShow: c.person.email.replace('@', '<wbr>@'),
-  iUp: icon(ArrowUpRight), iDl: icon(Download), iCopy: icon(Copy), iDown: icon(ArrowDown), iMail: icon(Mail),
+  iUp: icon(ArrowUpRight), iDl: icon(Download), iCopy: icon(Copy), iDown: icon(ArrowDown), iMail: icon(Mail), iSun: icon(Sun, 'sun'), iMoon: icon(Moon, 'moon'),
 };
 
 export const render = (html) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => {

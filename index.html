@@ -6,6 +6,7 @@
 <title>Vedant Balapurkar, Senior AI Engineer</title>
 <meta name="description" content="Vedant Balapurkar is a senior AI engineer in Pune, India, building agentic AI, RAG, generative AI and speech systems for real businesses.">
 <meta name="theme-color" content="#07080c">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Vedant Balapurkar, Senior AI Engineer">
 <meta property="og:description" content="Agents, RAG and speech systems for real businesses.">
@@ -27,8 +28,11 @@
   <nav id="menu" aria-label="Main">
     <a href="#about">About</a><a href="#work">Work</a><a href="#expertise">Expertise</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
   </nav>
-  <a class="notch" href="{{resume}}" download>Resume {{iDl}}</a>
-  <button class="notch burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+  <div class="tools">
+    <button class="mode" id="mode" type="button" aria-label="Switch to light theme">{{iSun}}{{iMoon}}</button>
+    <a class="notch" href="{{resume}}" download>Resume {{iDl}}</a>
+    <button class="notch burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+  </div>
 </header>
 
 <main id="main">

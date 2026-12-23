@@ -37,9 +37,16 @@ uniform vec2 c; uniform float R, a, hasText; uniform vec4 box; uniform sampler2D
 float ink(vec2 q){ vec2 u = (q - box.xy) / box.zw; if (u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 0.; return texture2D(text, u).a; }
 float bend(float r2){ return .86 + .14*r2; }`;
 
+// The light theme uses the same picture as ink on paper: whatever glows in the dark
+// tints the page instead, so black becomes white and every colour keeps its hue.
+const DAY = `
+uniform float light;
+vec3 tone(vec3 k){ return pow(max(k, 0.), vec3(.86)); }
+vec3 day(vec3 k, vec3 paper, float s){ vec3 x = min(tone(k), 1.); return max(paper - (max(x.r, max(x.g, x.b)) - x) * s, 0.); }`;
+
 // Pass 2: the world, and a clear glass ball in front of it.
 const LENS = `
-varying vec2 v; uniform float energy, glow; uniform sampler2D aurora; uniform vec4 shade[2]; ${INK} ${NOISE} ${HUE}
+varying vec2 v; uniform float energy, glow; uniform sampler2D aurora; uniform vec4 shade[2]; ${INK} ${NOISE} ${HUE} ${DAY}
 // quieter light behind blocks of text, so they stay readable
 float calm(vec4 b, vec2 p){ return b.z <= 0. ? 0. : 1. - smoothstep(0., .34, length(max(abs(p - b.xy) - b.zw, 0.))); }
 vec3 aur(vec2 p){ return texture2D(aurora, p / vec2(a + .5, 1.6) * .5 + .5).rgb; }
@@ -47,7 +54,8 @@ void main(){
   vec2 p = v * vec2(a, 1.), d = (p - c) / R; float r2 = dot(d,d), r = sqrt(r2), px = fwidth(r);
   float quiet = 1. - .58*max(calm(shade[0], p), calm(shade[1], p));
   vec3 k = tint(aur(p)) * energy * quiet + vec3(.006,.007,.012);
-  k *= 1. - .55*g(max(r, 1.) - 1., .09);
+  float under = g(max(length((p - c)/R - vec2(0., -.09)), .96) - .96, .2) * min(glow, 1.); // a soft shadow on the page
+  vec3 w = mix(tone(k * (1. - .55*g(max(r, 1.) - 1., .09))), day(k, vec3(.957,.969,.988), .68) * (1. - vec3(.16,.13,.08)*under), light);
   if (r < 1. + px) {
     float q = min(r, 1.), z = sqrt(1. - q*q);
     vec3 nrm = vec3(d, z);
@@ -66,18 +74,20 @@ void main(){
     i += line * vec3(.55,.8,1.) * (.22 + .6*smoothstep(-.1, .8, key));
     // one soft window reflection, following the curve of the glass
     float ang = atan(d.y, d.x), arc = smoothstep(.62, .2, abs(ang - 2.25));
-    i += vec3(.8,.9,1.) * arc * smoothstep(.835, .86, q) * smoothstep(.935, .9, q) * .2;
+    float shine = arc * smoothstep(.835, .86, q) * smoothstep(.935, .9, q);
+    i += vec3(.8,.9,1.) * shine * .2;
     i = tint(i) * glow * mix(1., quiet, .8);
-    if (hasText > .001) { // the headline, bent by the glass
-      float m = bend(r2);
-      vec2 e = abs((p - box.xy)/box.zw - .5)*box.zw; // calm the reflections behind the letters
+    float m = bend(r2);
+    if (hasText > .001) { // calm the reflections behind the letters
+      vec2 e = abs((p - box.xy)/box.zw - .5)*box.zw;
       i *= 1. - .34*hasText*(1. - smoothstep(0., .16, max(e.x - box.z*.5, e.y - box.w*.5)));
-      i = mix(i, vec3(1.), vec3(ink(c + d*R*(m+.0025*r)), ink(c + d*R*m), ink(c + d*R*(m-.0025*r))) * hasText);
     }
-    k = mix(k, i, 1. - smoothstep(1. - px, 1. + px*.5, r));
+    vec3 o = mix(tone(i), mix(day(i, vec3(.985,.99,1.), .84), vec3(1.), shine*.55*min(glow, 1.)), light);
+    // the headline, bent by the glass
+    if (hasText > .001) o = mix(o, mix(vec3(1.), vec3(.043,.071,.133), light), vec3(ink(c + d*R*(m+.0025*r)), ink(c + d*R*m), ink(c + d*R*(m-.0025*r))) * hasText);
+    w = mix(w, o, 1. - smoothstep(1. - px, 1. + px*.5, r));
   }
-  k = pow(max(k, 0.), vec3(.86));
-  gl_FragColor = vec4(k + (h(gl_FragCoord.xy) - .5)*.008, 1.); // just enough to stop banding
+  gl_FragColor = vec4(w + (h(gl_FragCoord.xy) - .5)*.008, 1.); // just enough to stop banding
 }`;
 
 // The drawing inside the glass. nc/nk nudge and scale it clear of the headline.
@@ -97,14 +107,14 @@ void main(){
   gl_PointSize = max(ps, .001) + 2.; if (sz < .02) gl_Position = vec4(9.);
 }`;
 const DOT_F = `
-uniform float alpha; ${INK} ${CLEAR} ${HUE}
+uniform float alpha, light; ${INK} ${CLEAR} ${HUE}
 varying float dp, b, hh, ps; varying vec2 P;
 void main(){
   float r = length(gl_PointCoord - .5) * (ps + 2.), R0 = ps * .5;       // in pixels
   float solid = 1. - smoothstep(-.7, .7, r - R0*mix(1., .46, hh));
   float ring = hh * (1. - smoothstep(0., 1.2, abs(r - R0*.88) - .35)) * .75;
   float o = max(solid, ring) * alpha * min(b, 1.) * mix(.45 + .55*dp, 1., hh);
-  gl_FragColor = vec4(mix(tint(vec3(.66,.82,1.)), vec3(1.), hh), o * clearOf((gl_PointCoord*0.) + P));
+  gl_FragColor = vec4(mix(mix(tint(vec3(.66,.82,1.)), vec3(1.), hh), mix(tint(vec3(.16,.3,.72)), vec3(.05,.1,.28), hh), light), o * clearOf((gl_PointCoord*0.) + P));
 }`;
 // every connection is a real stroke with smooth edges, not a one-pixel line
 const LINE_V = `
@@ -118,11 +128,11 @@ void main(){
   gl_Position = vec4(q / vec2(a, 1.), 0., 1.);
 }`;
 const LINE_F = `
-uniform float alpha, wide; ${INK} ${CLEAR} ${HUE}
+uniform float alpha, wide, light; ${INK} ${CLEAR} ${HUE}
 varying float dp, b, sd; varying vec2 P;
 void main(){
   float o = 1. - smoothstep(wide*.5 - .6, wide*.5 + .6, abs(sd));
-  gl_FragColor = vec4(tint(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp)), o * alpha * b * (.3 + .7*dp) * clearOf(P));
+  gl_FragColor = vec4(tint(mix(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp), mix(vec3(.3,.44,.8), vec3(.1,.22,.62), dp), light)), o * alpha * (1. + .3*light) * b * (.3 + .7*dp) * clearOf(P));
 }`;
 
 /* ---------- scene ---------- */
@@ -132,7 +142,7 @@ export function createLens(canvas, { still, touch }) {
   const U = {
     t: { value: 0 }, a: { value: 1 }, R: { value: 0.001 }, c: { value: new Vector2() }, energy: { value: 0 }, glow: { value: 1 },
     mouse: { value: new Vector2(9, 9) }, hasText: { value: 0 }, box: { value: new Vector4(0, 0, 1, 1) }, text: { value: null }, aurora: { value: null },
-    hue: { value: 0 }, shade: { value: [new Vector4(), new Vector4()] },
+    light: { value: 0 }, hue: { value: 0 }, shade: { value: [new Vector4(), new Vector4()] },
   };
   const full = (fragmentShader) => { const o = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader })); o.frustumCulled = false; o.renderOrder = -1; return o; };
   const rt = new WebGLRenderTarget(448, 224, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
@@ -216,7 +226,7 @@ export function createLens(canvas, { still, touch }) {
     m.x += (m.tx - m.x) * 0.06; m.y += (m.ty - m.y) * 0.06;
     const drift = still ? 0 : 0.02, [cx, cy] = toP(pose.x, pose.y);
     U.c.value.set(cx + m.x * drift, cy + m.y * drift); U.R.value = Math.max(0.0001, pose.r / (h / 2));
-    U.energy.value = pose.energy; U.glow.value = pose.glow ?? 1; U.hue.value = pose.hue ?? 0;
+    U.energy.value = pose.energy; U.glow.value = pose.glow ?? 1; U.hue.value = pose.hue ?? 0; U.light.value = pose.light ?? 0;
     U.shade.value.forEach((s, i) => { const b = pose.shades?.[i]; if (!b) return s.set(0, 0, 0, 0); const [x, y] = toP(b.left + b.width / 2, b.top + b.height / 2); s.set(x, y, b.width / h, b.height / h); });
     U.mouse.value.set(m.seen && !touch ? m.x * U.a.value : 9, m.y);
     setForm(pose.form);
