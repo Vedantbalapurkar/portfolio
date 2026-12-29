@@ -3,8 +3,11 @@
 import { ArrowUpRight, Download, Copy, X, ArrowDown, ArrowRight, Mail, Moon, Sun } from 'lucide';
 import * as c from './content.js';
 import { blueprints } from './blueprints.js';
+import { deep } from './deep.js';
 import { diagrams } from './diagrams.js';
 import { picture } from './focus.js';
+import { history, learning, technology } from './story.js';
+import { place } from './shapes.js';
 import { skillGraphics, workflowGraphic } from './motion.js';
 
 const icon = (node, cls = '') =>
@@ -42,12 +45,16 @@ const graph = (b) => {
   };
   const node = ([id, , , name, note, kind]) => { const [x, y] = at[id]; return `<g class="node ${kind}" transform="translate(${x} ${y})"><rect width="${NW}" height="${NH}" rx="${kind === 'in' ? 33 : 9}"/><text x="${NW / 2}" y="29">${name}</text><text x="${NW / 2}" y="50" class="note">${note}</text></g>`; };
   const steps = b.graph.edges.map(([f, t]) => { const n = (id) => b.graph.nodes.find((x) => x[0] === id)[3]; return `${n(f)} to ${n(t)}`; }).join(', ');
-  return `<section class="map"><h3>${b.kind === 'n8n' ? 'The n8n workflow' : 'The agent graph'}</h3>
+  return `<section class="map"><h3>${{ n8n: 'The n8n workflow', agents: 'The agent graph' }[b.kind] ?? 'The system'}</h3>
           <div class="canvas" tabindex="0" role="group" aria-label="Workflow diagram, scrolls sideways on small screens"><svg viewBox="-8 -8 ${W + 16} ${H + 16}" role="img" aria-label="${steps}">${b.graph.edges.map(wire).join('')}${b.graph.nodes.map(node).join('')}</svg></div>
           <ul class="legend">${[['in', 'Start or result'], ['ai', 'AI step'], ['tool', 'Rule or tool'], ['human', 'Person']].filter(([k]) => b.graph.nodes.some((n) => n[5] === k)).map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul></section>`;
 };
+// decisions, each with its reason and its price
+const choices = (id) => `<section class="choices"><h3>Why it’s built this way</h3><ol>${deep[id].choices.map(([what, why, cost]) => `<li><h4>${what}</h4><p>${why}</p><p class="cost"><b>The trade-off</b> ${cost}</p></li>`).join('')}</ol></section>`;
+const scale = (id) => `<section class="scale"><h3>Built to scale</h3><div class="two three">${['As use grows', 'When something fails', 'Keeping it accurate'].map((h, i) => `<section><h4>${h}</h4><p>${deep[id].scale[i]}</p></section>`).join('')}</div></section>`;
+const status = (id) => `<p class="status${deep[id].status.live ? ' live-now' : ''}">${deep[id].status.text}</p>`;
 // the same node layout, as a compact string the lens can draw
-const lensForm = ({ nodes, edges }) => `flow:${nodes.map(([, x, y]) => `${x},${y}`).join(';')}|${edges.map((e) => e.slice(0, 2).map((id) => nodes.findIndex((n) => n[0] === id)).join('-')).join(',')}`;
+const lensForm = ({ nodes, edges }) => `flow:${nodes.map(([, x, y, , , kind]) => `${x},${y},${{ ai: 'a', tool: 't', human: 'h' }[kind] ?? 'i'}`).join(';')}|${edges.map((e) => e.slice(0, 2).map((id) => nodes.findIndex((n) => n[0] === id)).join('-')).join(',')}`;
 
 const titles = {
   medlearn: 'MedLearn', transcriber: 'Live|transcriber', shopping: 'Shopping|agents',
@@ -66,6 +73,7 @@ const onward = (id) => {
 const hundred = (full) => `<svg class="hundred" viewBox="0 0 400 100" role="img" aria-label="${full} of 100 dots are filled">${Array.from({ length: 100 }, (_, i) => `<circle cx="${10 + (i % 20) * 20}" cy="${10 + Math.floor(i / 20) * 20}" r="6.2"${i < full ? '' : ' class="off"'}/>`).join('')}</svg>`;
 
 const parts = {
+  proof: c.proof.map(([n, t]) => `<li><b>${n}</b> ${t}</li>`).join(''),
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
   expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3>${skillGraphics[i]}${e.proof ? `<p class="proof">${e.proof}</p>` : ''}<p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
   everyday: list(c.everyday, 'tech'),
@@ -76,6 +84,7 @@ const parts = {
       <div class="brief">
         <p class="lead">${p.line}</p>
         ${p.fact ? `<p class="fact"><b>${p.fact[0]}</b> ${p.fact[1]}</p>` : `<p class="uses">${p.uses}</p>`}
+        ${status(p.id)}
         <a class="btn" href="#case-${p.id}" data-case="${p.id}">Open case study</a>
       </div>
     </article>`).join(''),
@@ -87,9 +96,16 @@ const parts = {
       <div class="case-in" tabindex="-1">
         <h2 class="huge" id="t-${p.id}">${p.title}</h2>
         <p class="lead">${p.overview}</p>
-        <div class="two"><section><h3>The problem</h3><p>${p.problem}</p></section>
-        <section><h3>The outcome</h3><p>${p.result}</p></section></div>
+        ${status(p.id)}
+        <div class="two three"><section><h3>The problem</h3><p>${p.problem}</p></section>
+        <section><h3>The outcome</h3><p>${p.result}</p></section>
+        <section><h3>My part</h3><p>${deep[p.id].part}</p></section></div>
         ${flow(p)}
+        ${graph(deep[p.id])}
+        ${choices(p.id)}
+        ${scale(p.id)}
+        <div class="two"><section><h3>The hard part</h3><p><strong>${deep[p.id].hard[0]}.</strong> ${deep[p.id].hard[1]}</p></section>
+        <section><h3>Where it needs care</h3>${list(deep[p.id].care, 'plain')}</section></div>
         <div class="two"><section><h3>Key features</h3>${list(p.features, 'plain')}</section>
         <section><h3>Built with</h3>${list(p.tech, 'plain')}</section></div>
         ${onward(p.id)}
@@ -105,6 +121,8 @@ const parts = {
         <section><h3>The goal</h3><p>${b.goal}</p></section></div>
         ${flow(b)}
         ${graph(b)}
+        ${choices(b.id)}
+        ${scale(b.id)}
         <div class="two"><section><h3>Safeguards</h3>${list(b.safe, 'plain')}</section>
         <section><h3>Tools</h3>${list(b.tech, 'plain')}</section></div>
         <div class="two"><section><h3>What to measure</h3>${list(b.measure, 'plain')}</section>
@@ -125,12 +143,19 @@ const parts = {
   also: c.alsoMeasured.map(([n, t, by]) => `<li><b class="num">${n}</b><p>${t}</p><small>${by}</small></li>`).join(''),
   certs: c.certs.map(([n, o, d]) => `<li><h4>${n}</h4><p>${o}</p><p>${d}</p></li>`).join(''),
   courses: c.courses.join(', '),
+  // the Learn page
+  history: history.map(([y, shape, h, text, today]) => `<article class="step" id="y${y.toLowerCase()}" data-shape="${shape}"><div class="in"><p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p><p class="still"><b>${y === 'Now' ? 'My part' : 'Today'}</b> ${today}</p></div></article>`).join(''),
+  years: history.map(([y]) => `<a href="#y${y.toLowerCase()}">${y}</a>`).join(''),
+  topics: technology.map(([t], i) => `<button type="button" aria-pressed="${!i}">${t}</button>`).join(''),
+  tags: technology.map(([, items], t) => items.map(([n, text, use], i) => `<button type="button" data-topic="${t}" data-at="${place(t, technology.length, i, items.length).map((v) => v.toFixed(3))}" data-text="${text}"${use ? ` data-use="${use}" data-label="${blueprints.some((b) => b.id === use) ? 'See it in a design' : 'Where I used it'}: ${[...c.projects, ...blueprints].find((p) => p.id === use).title}"` : ''}>${n}</button>`).join('')).join(''),
+  learning: learning.map(([y, shape, h, text, facts]) => `<article class="step" data-shape="${shape}"><div class="in"><p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p>${list(facts, 'facts')}</div></article>`).join(''),
   ...c.person,
   mailShow: c.person.email.replace('@', '<wbr>@'),
   iUp: icon(ArrowUpRight), iDl: icon(Download), iCopy: icon(Copy), iDown: icon(ArrowDown), iMail: icon(Mail), iSun: icon(Sun, 'sun'), iMoon: icon(Moon, 'moon'),
 };
 
 export const render = (html) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => {
+  if (k === 'year') return String(new Date().getFullYear()); // the year of the latest build
   if (!(k in parts)) throw new Error(`index.html uses {{${k}}}, which render.js does not define`);
   return parts[k];
 });

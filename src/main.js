@@ -1,52 +1,15 @@
 import gsap from 'gsap';
-import Lenis from 'lenis';
+import { $, $$, clamp, isLight, lenis, mark, mix, onTheme, root, still, touch } from './shell.js';
 import { createFlow } from './flow.js';
 import { story } from './motion-play.js';
-
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const root = document.documentElement;
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 
 // "present" keeps moving on the timeline without a rebuild
 { const d = new Date(); root.style.setProperty('--now', Math.max(2026.5, d.getFullYear() + (d.getMonth() + d.getDate() / 31) / 12).toFixed(2)); }
 
-/* ---------- light and dark: the new theme opens from the switch like a lens ---------- */
-const mode = $('#mode'), themeColor = $('meta[name="theme-color"]');
-const isLight = () => root.dataset.theme === 'light';
-function paintTheme(light) {
-  if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
-  themeColor.content = light ? '#f3f6fb' : '#07080c';
-  mode.setAttribute('aria-label', `Switch to ${light ? 'dark' : 'light'} theme`);
-}
-paintTheme(isLight());
-mode.onclick = () => {
-  const light = !isLight(), b = mode.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-  try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch { /* private mode: the choice lasts for this visit */ }
-  const apply = () => { paintTheme(light); if (lens) draw(0); };
-  if (still || !document.startViewTransition) return apply();
-  document.startViewTransition(apply).ready.then(() => root.animate(
-    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] },
-    { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-};
-
-/* ---------- scrolling and navigation ---------- */
-const lenis = !still && !touch ? new Lenis({ anchors: true, lerp: 0.12 }) : null;
-if (lenis) gsap.ticker.lagSmoothing(0);
-
-const bar = $('.bar'), burger = $('.burger'), menu = $('#menu');
-const setBar = () => bar.classList.toggle('solid', scrollY > innerHeight * 0.35);
-addEventListener('scroll', setBar, { passive: true }); setBar();
-const setMenu = (open) => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); root.style.overflow = open ? 'hidden' : ''; };
-burger.onclick = () => setMenu(burger.getAttribute('aria-expanded') !== 'true');
-menu.addEventListener('click', (e) => e.target.closest('a') && setMenu(false));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
-matchMedia('(min-width: 861px)').addEventListener('change', () => setMenu(false));
-
 const spy = new IntersectionObserver((es) => es.forEach((e) => {
   const a = $(`#menu a[href="#${e.target.id}"]`); if (!a) return;
   if (e.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  mark();
 }), { rootMargin: '-50% 0px -50%' });
 $$('main > section').forEach((s) => spy.observe(s));
 
@@ -158,7 +121,7 @@ addEventListener('popstate', route);
 
 /* ---------- motion: things come into focus ---------- */
 if (!still) {
-  gsap.from('.hero .lead, .hero .acts, .down', { opacity: 0, y: 24, duration: 1, stagger: 0.12, delay: 0.7, ease: 'power3.out' });
+  gsap.from('.hero .who, .hero .acts, .down', { opacity: 0, y: 24, duration: 1, stagger: 0.12, delay: 0.7, ease: 'power3.out' });
   gsap.from('.hero h1', { opacity: 0, filter: 'blur(22px)', duration: 1.5, ease: 'power2.out', clearProps: 'filter' });
   // each animation is built paused and plays once, when its element scrolls in
   const plays = new Map();
@@ -191,7 +154,7 @@ if (!still) {
 
 /* ---------- the lens follows the .stage elements in the layout ---------- */
 const shaded = $$('[data-shade]');
-const stages = $$('.stage').map((el) => ({ el, get form() { return el.dataset.form; }, hue: +(el.dataset.hue ?? 0), energy: +el.dataset.energy, get net() { return el.classList.contains('far') ? 0.1 : el === skillStage && wide.matches ? 0.07 : 1; }, glow: el.classList.contains('far') ? 0.3 : 1 }));
+const stages = $$('.stage').map((el) => ({ el, get form() { return el.dataset.form; }, hue: +(el.dataset.hue ?? 0), energy: +el.dataset.energy, get net() { return el.classList.contains('far') ? 0.1 : el === skillStage && wide.matches ? 0 : 1; }, glow: el.classList.contains('far') ? 0.3 : 1 }));
 const titles = $$('[data-glass]');
 const intro = { v: still ? 1 : 0 };
 let lens, masked = null;
@@ -236,6 +199,7 @@ async function startLens() {
   addEventListener('resize', () => { lens.resize(); if (innerWidth !== W) { W = innerWidth; clearTimeout(wait); wait = setTimeout(() => { texts(); if (still) draw(0); }, 150); } if (still) draw(0); });
   if (still) { addEventListener('scroll', () => requestAnimationFrame(() => draw(0)), { passive: true }); gsap.to(zoom, { onUpdate: () => draw(0) }); draw(0); }
   else { gsap.to(intro, { v: 1, duration: 2, ease: 'power3.out' }); gsap.ticker.add((_, ms) => draw(Math.min(ms, 60) / 1000)); }
+  onTheme(() => draw(0));
   root.dataset.lens = 'on';
 }
 if (lenis) gsap.ticker.add((t) => lenis.raf(t * 1000));

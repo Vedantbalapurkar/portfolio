@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn: the history of AI in 3D | Vedant Balapurkar</title>
+<meta name="author" content="Vedant Balapurkar">
+<meta name="copyright" content="© {{year}} Vedant Balapurkar. All rights reserved.">
+<meta name="description" content="Scroll through the history of AI in 3D, from Turing’s question in 1950 to today’s agents, explore the technology in use now, and see how Vedant Balapurkar learned it.">
+<meta name="theme-color" content="#07080c">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="The history of AI in 3D">
+<meta property="og:description" content="From Turing’s question in 1950 to today’s AI agents, in one scroll.">
+<meta property="og:url" content="%SITE%learn.html">
+<meta property="og:image" content="%SITE%og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/src/fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/learn.css">
+</head>
+<body class="learn">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="ball" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="logo" href="./" aria-label="Vedant Balapurkar, home page"><span>VEDANT</span><em>B<span class="long">ALAPURKAR</span></em></a>
+  <nav id="menu" aria-label="Main">
+    <a href="./#about">About</a><a href="./#work">Work</a><a href="./#expertise">Expertise</a><a href="./#journey">Journey</a><a href="./learn.html" aria-current="page">Learn</a><a href="./#contact">Contact</a>
+  </nav>
+  <div class="tools">
+    <button class="mode" id="mode" type="button" aria-label="Switch to light theme">{{iSun}}{{iMoon}}</button>
+    <a class="notch" href="{{resume}}" download>Resume {{iDl}}</a>
+    <button class="notch burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="step opening" data-shape="core" id="top">
+  <h1 class="huge" data-glass><span class="ln">From one</span> <span class="ln">question to</span> <span class="ln">AI agents</span></h1>
+  <div class="in">
+    <p class="lead">The history of AI in 3D, the technology in use today, and how I learned it.</p>
+    <p class="acts"><a class="btn" href="#y1950">Start in 1950</a><a class="link" href="#technology">Technology</a><a class="link" href="#learning">My learning</a></p>
+  </div>
+</section>
+
+<section id="history" aria-labelledby="h-history">
+  <h2 class="sr" id="h-history">The history of AI</h2>
+  {{history}}
+  <nav class="rail" aria-label="Years">{{years}}</nav>
+</section>
+
+<section class="step tech" id="technology" data-shape="globe" aria-labelledby="h-tech">
+  <div class="in">
+    <h2 id="h-tech">What runs AI today</h2>
+    <p class="hint">Turn the globe, or pick a topic. Then choose a name.</p>
+    <div class="topics" role="group" aria-label="Topics">{{topics}}</div>
+    <div class="fact" aria-live="polite"></div>
+  </div>
+  <div class="tags">{{tags}}</div>
+</section>
+
+<section id="learning" aria-labelledby="h-learning">
+  <h2 class="sr" id="h-learning">How I learned it</h2>
+  {{learning}}
+</section>
+
+<section class="step ending" data-shape="core">
+  <h2 class="huge" data-glass><span class="ln">See what</span> <span class="ln">I built</span> <span class="ln">with it</span></h2>
+  <div class="in"><p class="acts"><a class="btn" href="./#work">See my work</a><a class="link" href="./#contact">Get in touch</a></p></div>
+  <footer><p>© {{year}} Vedant Balapurkar. <span>All rights reserved.</span></p><a href="#top">Back to top</a></footer>
+</section>
+</main>
+<script type="module" src="/src/learn.js"></script>
+</body>
+</html>

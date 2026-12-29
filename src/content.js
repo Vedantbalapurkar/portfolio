@@ -8,6 +8,13 @@ export const person = {
   resume: './Vedant-Balapurkar-Resume.pdf',
 };
 
+// the three results under the opening line
+export const proof = [
+  ['5,000', 'concurrent chatbot customers'],
+  ['35%', 'fewer transcription errors'],
+  ['50%', 'less manual monitoring'],
+];
+
 // raw input -> what it becomes (the drawings are in focus.js, in the same order)
 export const focus = [
   ['Surgical videos', 'Stepwise lessons'],
@@ -88,7 +95,7 @@ export const projects = [
     form: 'wave',
     title: 'Live transcriber',
     line: 'Real-time, multilingual transcription that runs on premises.',
-    caption: 'Rough speech on the left, clean signal on the right.',
+    caption: 'Speech goes in on the left and comes out as lines of text.',
     fact: ['35%', 'fewer transcription errors'],
     hue: 0, accent: ['#9accff', '#1a55bd'],
     overview: 'A low-latency live transcriber for client meetings, with translation built in and everything running on premises.',
@@ -108,7 +115,7 @@ export const projects = [
     form: 'agents',
     title: 'Shopping agents',
     line: 'A team of agents that runs an online store’s chat, by text or voice.',
-    caption: 'One conversation in the middle, specialist agents around it.',
+    caption: 'One chat on top, four specialist agents behind it.',
     uses: 'Built with LangChain and speech recognition.',
     hue: 0.62, accent: ['#c0b2ff', '#5f3cc8'],
     overview: 'An agent-based chatbot for an e-commerce store. Shoppers can search, get recommendations and manage their cart in one conversation.',
@@ -128,7 +135,7 @@ export const projects = [
     form: 'boxes',
     title: 'Surgical instrument detection',
     line: 'Finds and counts instruments during surgery, in real time.',
-    caption: 'Each instrument gets its own bounding box.',
+    caption: 'Scissors, scalpel and forceps, each found and framed.',
     fact: ['80%', 'detection accuracy'],
     hue: -0.95, accent: ['#8eefc4', '#086540'],
     overview: 'A real-time system that detects and counts medical instruments in surgery and transcribes what is said alongside it.',
@@ -149,7 +156,7 @@ export const projects = [
     form: 'outliers',
     title: 'Machine anomaly detection',
     line: 'Spots unusual machine behaviour, and lets you ask about it.',
-    caption: 'Two normal clusters, and the readings that don’t belong.',
+    caption: 'Two normal groups, and the readings that fall outside them.',
     fact: ['50%', 'less manual monitoring'],
     hue: 0.98, accent: ['#eab2f5', '#92259f'],
     overview: 'An anomaly detection system for machine data, paired with a chat interface for querying it.',

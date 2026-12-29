@@ -9,13 +9,13 @@ const site = process.env.SITE_URL || (owner ? (repo.toLowerCase() === `${owner.t
 
 export default defineConfig({
   base: './', // relative paths: works for user sites and project sites alike
-  build: { target: 'es2022', chunkSizeWarningLimit: 700 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 700, rolldownOptions: { input: ['index.html', 'learn.html'] } },
   plugins: [
     {
       name: 'static-content',
       transformIndexHtml: { order: 'pre', handler: (html) => render(html).replaceAll('%SITE%', site) },
       handleHotUpdate({ file, server }) {
-        if (/content\.js|render\.js/.test(file)) server.restart();
+        if (/(content|render|story|shapes)\.js/.test(file)) server.restart();
       },
     },
   ],

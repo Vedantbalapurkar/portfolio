@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vedant Balapurkar, Senior AI Engineer</title>
-<meta name="description" content="Vedant Balapurkar is a senior AI engineer in Pune, India, building agentic AI, RAG, generative AI and speech systems for real businesses.">
+<meta name="author" content="Vedant Balapurkar">
+<meta name="copyright" content="© {{year}} Vedant Balapurkar. All rights reserved.">
+<meta name="description" content="Vedant Balapurkar is a senior AI engineer in Pune, India, building AI agents, RAG and speech systems that take over slow manual work.">
 <meta name="theme-color" content="#07080c">
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Vedant Balapurkar, Senior AI Engineer">
-<meta property="og:description" content="Agents, RAG and speech systems for real businesses.">
+<meta property="og:description" content="I build AI that does real work: agents, RAG and speech systems that take over slow manual tasks.">
 <meta property="og:url" content="%SITE%">
 <meta property="og:image" content="%SITE%og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +28,7 @@
 <header class="bar">
   <a class="logo" href="#top" aria-label="Vedant Balapurkar, back to top"><span>VEDANT</span><em>B<span class="long">ALAPURKAR</span></em></a>
   <nav id="menu" aria-label="Main">
-    <a href="#about">About</a><a href="#work">Work</a><a href="#expertise">Expertise</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
+    <a href="#about">About</a><a href="#work">Work</a><a href="#expertise">Expertise</a><a href="#journey">Journey</a><a href="./learn.html">Learn</a><a href="#contact">Contact</a>
   </nav>
   <div class="tools">
     <button class="mode" id="mode" type="button" aria-label="Switch to light theme">{{iSun}}{{iMoon}}</button>
@@ -37,10 +39,13 @@
 
 <main id="main">
 <section id="top" class="hero">
-  <div class="stage" data-form="sphere" data-energy="1"></div>
-  <h1 class="huge" data-glass><span class="ln">Models</span> <span class="ln">that go</span> <span class="ln">to work</span></h1>
-  <p class="lead" data-shade>Vedant Balapurkar is a senior AI engineer building agents, RAG and speech systems for real businesses.</p>
-  <p class="acts" data-shade><a class="btn" href="{{resume}}" download>Download resume</a><a class="link" href="#contact">Get in touch</a></p>
+  <div class="stage" data-form="layers" data-energy="1"></div>
+  <h1 class="huge" data-glass><span class="ln">I build AI</span> <span class="ln">that does</span> <span class="ln">real work</span></h1>
+  <div class="who" data-shade>
+    <p class="lead">I’m Vedant Balapurkar, a senior AI engineer. I build agents, RAG and speech systems that take over slow manual work.</p>
+    <ul class="proof">{{proof}}</ul>
+  </div>
+  <p class="acts" data-shade><a class="btn" href="#work">See my work</a><a class="link" href="#contact">Get in touch</a></p>
   <a class="down" href="#about" aria-label="Scroll to About">{{iDown}}</a>
 </section>
 
@@ -99,14 +104,14 @@
 </section>
 
 <section id="contact" class="contact">
-  <div class="stage" data-form="v" data-energy=".82"></div>
+  <div class="stage" data-form="untangle" data-energy=".82"></div>
   <h2 class="huge" data-glass><span class="ln">Bring me</span> <span class="ln">the messy</span> <span class="ln">problem</span></h2>
   <div class="reach" data-shade>
     <p class="lead">I’d like to hear about AI roles, collaborations and hard problems.</p>
     <p class="mail"><a href="mailto:{{email}}">{{mailShow}}</a><button id="copy" data-mail="{{email}}" aria-label="Copy email address">{{iCopy}}<span role="status"></span></button></p>
     <p class="acts"><a class="link" href="{{linkedin}}" target="_blank" rel="noopener">LinkedIn {{iUp}}</a><a class="link" href="{{github}}" target="_blank" rel="noopener">GitHub {{iUp}}</a><a class="link" href="{{resume}}" download>Resume {{iDl}}</a></p>
   </div>
-  <footer><span>Vedant Balapurkar, Pune</span><a href="#top">Back to top</a></footer>
+  <footer data-shade><p>© {{year}} Vedant Balapurkar. <span>All rights reserved.</span></p><a href="#top">Back to top</a></footer>
 </section>
 </main>
 {{cases}}

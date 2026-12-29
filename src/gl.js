@@ -96,47 +96,64 @@ uniform mat3 rot; uniform vec2 nc; uniform float nk, sel;
 vec3 place(vec3 o){ vec3 q = rot * o; float s = 1. / (1. - q.z*.26); return vec3(c + nc + q.xy*s*R*nk*.97, q.z); }
 float lit(float gr){ return sel < 0. ? 1. : (abs(gr - sel) < .5 ? 1.5 : .42); }`;
 // keep strokes off the letters of a refracted headline
-const CLEAR = `float clearOf(vec2 p){ if (hasText < .001) return 1.; vec2 d = (p - c)/R; return 1. - .88*hasText*ink(c + d*R*bend(dot(d,d))); }`;
+const CLEAR = `
+uniform vec4 shade[2];
+float under(vec4 b, vec2 p){ return b.z <= 0. ? 0. : 1. - smoothstep(0., .1, length(max(abs(p - b.xy) - b.zw, 0.))); }
+float clearOf(vec2 p){ float k = 1. - .86*max(under(shade[0], p), under(shade[1], p)); if (hasText < .001) return k; vec2 d = (p - c)/R; return k * (1. - .88*hasText*ink(c + d*R*bend(dot(d,d)))); }`;
+// Signals: light that runs through chosen wires from the inputs to the answer.
+// front = where the two current signals are, on = whether this wire or point carries them.
+const SIGNAL = `
+uniform vec2 front; uniform float hues;
+vec3 flowTint(vec3 k, float x, float day){ float u = smoothstep(-.85, .5, x); vec3 c = mix(mix(vec3(.36,.9,.94), vec3(.68,.66,1.), u), mix(vec3(0.,.42,.52), vec3(.27,.22,.8), u), day); return mix(k, c, hues*.8); }
+float beat(float x, float at, float tail){ float d = x - at; return d > 0. ? exp(-d*d*420.) : exp(d*tail); }
+float signal(vec2 on, float x, float tail){ return max(on.x*beat(x, front.x, tail), on.y*beat(x, front.y, tail)); }`;
 
 const DOT_V = `
-attribute float hot, grp, sz; uniform float size; ${INK} ${PLACE}
-varying float dp, b, hh, ps; varying vec2 P;
+attribute float hot, grp, sz, ph; attribute vec2 on; uniform float size; ${INK} ${PLACE} ${SIGNAL}
+varying float dp, b, hh, ps, px0; varying vec2 P;
 void main(){
-  vec3 q = place(position); P = q.xy; gl_Position = vec4(q.xy / vec2(a, 1.), 0., 1.);
-  dp = .5 + .5*q.z; hh = hot; b = lit(grp); ps = size * (.85 + .3*dp) * mix(1., 3.4, hot) * sz * min(b, 1.25);
-  gl_PointSize = max(ps, .001) + 2.; if (sz < .02) gl_Position = vec4(9.);
+  px0 = position.x; vec3 q = place(position); P = q.xy; gl_Position = vec4(q.xy / vec2(a, 1.), 0., 1.);
+  float go = signal(on, ph, 3.2);
+  dp = .5 + .5*q.z; hh = max(hot, go); b = lit(grp); ps = size * (.7 + .6*dp) * mix(1., 1.5, max(hot, go*.6)) * sz * min(b, 1.25);
+  gl_PointSize = max(ps, .001) * (1. + 3.4*hh) + 2.; if (sz < .02) gl_Position = vec4(9.);
 }`;
 const DOT_F = `
-uniform float alpha, light; ${INK} ${CLEAR} ${HUE}
-varying float dp, b, hh, ps; varying vec2 P;
+uniform float alpha, light; ${INK} ${CLEAR} ${HUE} ${SIGNAL}
+varying float dp, b, hh, ps, px0; varying vec2 P;
 void main(){
-  float r = length(gl_PointCoord - .5) * (ps + 2.), R0 = ps * .5;       // in pixels
-  float solid = 1. - smoothstep(-.7, .7, r - R0*mix(1., .46, hh));
-  float ring = hh * (1. - smoothstep(0., 1.2, abs(r - R0*.88) - .35)) * .75;
-  float o = max(solid, ring) * alpha * min(b, 1.) * mix(.45 + .55*dp, 1., hh);
-  gl_FragColor = vec4(mix(mix(tint(vec3(.66,.82,1.)), vec3(1.), hh), mix(tint(vec3(.16,.3,.72)), vec3(.05,.1,.28), hh), light), o * clearOf((gl_PointCoord*0.) + P));
+  float r = length(gl_PointCoord - .5) * (ps * (1. + 3.4*hh) + 2.), R0 = ps * .5;       // in pixels
+  float solid = 1. - smoothstep(-.7, .7, r - R0), reach = R0 * (1. + 3.4*hh);
+  float halo = hh * .5 * pow(max(1. - r / max(reach, .001), 0.), 2.2);
+  float o = max(solid, halo) * alpha * min(b, 1.) * mix(.3 + .7*dp, 1., hh);
+  gl_FragColor = vec4(mix(mix(tint(flowTint(vec3(.66,.82,1.), px0, 0.)), vec3(1.), hh), mix(tint(flowTint(vec3(.16,.3,.72), px0, 1.)), vec3(.05,.1,.28), hh), light), o * clearOf((gl_PointCoord*0.) + P));
 }`;
 // every connection is a real stroke with smooth edges, not a one-pixel line
 const LINE_V = `
-attribute vec3 ia, ib; attribute float ig; uniform float wide, unit; ${INK} ${PLACE}
-varying float dp, b, sd; varying vec2 P;
+attribute vec3 ia, ib; attribute float ig, bow; attribute vec2 on, iph; uniform float wide, unit; ${INK} ${PLACE}
+varying float dp, b, sd, ox, at; varying vec2 P, w2;
+vec3 along(float t){ float u = t*t*(3. - 2.*t); return vec3(mix(ia.x, ib.x, bow > 1.5 ? u : t), mix(ia.yz, ib.yz, bow > .5 && bow < 1.5 ? u : t)); }
 void main(){
-  vec3 A = place(ia), B = place(ib); vec2 dir = B.xy - A.xy; float L = max(length(dir), 1e-5); dir /= L;
-  float hw = (wide*.5 + 1.) * unit;
-  vec2 q = mix(A.xy, B.xy, position.x) + dir*(position.x*2. - 1.)*wide*.5*unit + vec2(-dir.y, dir.x)*position.y*hw;
-  sd = position.y * (wide*.5 + 1.); dp = .5 + .5*mix(A.z, B.z, position.x); b = lit(ig); P = q;
+  float t = position.x; vec3 M = place(along(t)); vec2 dir = place(along(t + .03)).xy - place(along(t - .03)).xy; dir /= max(length(dir), 1e-5);
+  float hp = wide*.5 + 1. + max(on.x, on.y)*wide*4.; // room for the glow
+  vec2 q = M.xy + dir*(step(1., t) - step(t, 0.))*step(-.5, bow)*wide*.5*unit + vec2(-dir.y, dir.x)*position.y*hp*unit;
+  sd = position.y * hp; dp = .5 + .5*M.z; b = lit(ig); P = q; ox = along(t).x; at = mix(iph.x, iph.y, t); w2 = on;
   gl_Position = vec4(q / vec2(a, 1.), 0., 1.);
 }`;
 const LINE_F = `
-uniform float alpha, wide, light; ${INK} ${CLEAR} ${HUE}
-varying float dp, b, sd; varying vec2 P;
+uniform float alpha, wide, light; ${INK} ${CLEAR} ${HUE} ${SIGNAL}
+varying float dp, b, sd, ox, at; varying vec2 P, w2;
 void main(){
   float o = 1. - smoothstep(wide*.5 - .6, wide*.5 + .6, abs(sd));
-  gl_FragColor = vec4(tint(mix(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp), mix(vec3(.3,.44,.8), vec3(.1,.22,.62), dp), light)), o * alpha * (1. + .3*light) * b * (.3 + .7*dp) * clearOf(P));
+  float go = signal(w2, at, 5.5), glow = go * exp(-abs(sd) / (wide*1.5)) * .7;
+  vec3 k = tint(mix(mix(vec3(.5,.7,1.), vec3(.86,.94,1.), dp), mix(vec3(.3,.44,.8), vec3(.1,.22,.62), dp), light));
+  k = flowTint(k, ox, light);
+  vec3 hotk = tint(mix(vec3(.72,.92,1.), vec3(.04,.2,.78), light));
+  float rest = o * alpha * (1. + .3*light) * b * (.3 + .7*dp), fire = max(o*min(go*1.5, 1.), glow) * min(alpha * 2.6, 1.);
+  gl_FragColor = vec4(mix(k, hotk, clamp(go*1.4, 0., 1.)), max(rest, fire) * clearOf(P));
 }`;
 
 /* ---------- scene ---------- */
-export function createLens(canvas, { still, touch }) {
+export function createLens(canvas, { still, touch, after }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const cam = new OrthographicCamera(), scene = new Scene(), sky = new Scene();
   const U = {
@@ -150,26 +167,49 @@ export function createLens(canvas, { still, touch }) {
 
   // the network
   const attr = (n, k = 1) => new BufferAttribute(new Float32Array(n * k), k).setUsage(DynamicDrawUsage);
-  const NU = { ...U, rot: { value: new Matrix3() }, nc: { value: new Vector2() }, nk: { value: 1 }, sel: { value: -1 }, size: { value: 4 }, wide: { value: 2 }, unit: { value: 0.002 }, alpha: { value: 0 } };
-  const EU = { ...NU, alpha: { value: 0 } }, PU = { ...NU, sel: { value: -1 }, alpha: EU.alpha };
+  const NU = { ...U, rot: { value: new Matrix3() }, nc: { value: new Vector2() }, nk: { value: 1 }, sel: { value: -1 }, size: { value: 4 }, wide: { value: 2 }, unit: { value: 0.002 }, alpha: { value: 0 }, front: { value: new Vector2(-9, -9) }, hues: { value: 0 } };
+  const EU = { ...NU, alpha: { value: 0 } };
   const mat = (uniforms, vertexShader, fragmentShader) => new ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthTest: false, depthWrite: false });
-  const geo = (p, hot, grp, sz) => new BufferGeometry().setAttribute('position', p).setAttribute('hot', hot).setAttribute('grp', grp).setAttribute('sz', sz);
-  const base = new Float32Array(N * 3), pos = attr(N, 3), hot = attr(N), grp = attr(N), sz = attr(N); // base morphs; pos adds a slight drift
-  const dots = new Points(geo(pos, hot, grp, sz), mat(NU, DOT_V, DOT_F));
-  const MAX = 640, inst = (k) => new InstancedBufferAttribute(new Float32Array(MAX * k), k).setUsage(DynamicDrawUsage);
-  const ia = inst(3), ib = inst(3), ig = inst(1), lg = new InstancedBufferGeometry();
-  lg.setAttribute('position', new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); lg.setIndex([0, 1, 2, 0, 2, 3]);
-  lg.setAttribute('ia', ia).setAttribute('ib', ib).setAttribute('ig', ig); lg.instanceCount = 0;
+  const geo = (p, hot, grp, sz, on, ph) => new BufferGeometry().setAttribute('on', on).setAttribute('ph', ph).setAttribute('position', p).setAttribute('hot', hot).setAttribute('grp', grp).setAttribute('sz', sz);
+  const base = new Float32Array(N * 3), pos = attr(N, 3), hot = attr(N), grp = attr(N), sz = attr(N), lamp = attr(N, 2), phase = attr(N); // base morphs; pos adds a slight drift
+  const dots = new Points(geo(pos, hot, grp, sz, lamp, phase), mat(NU, DOT_V, DOT_F));
+  const MAX = 420, inst = (k) => new InstancedBufferAttribute(new Float32Array(MAX * k), k).setUsage(DynamicDrawUsage);
+  const ia = inst(3), ib = inst(3), ig = inst(1), live = inst(2), bow = inst(1), iph = inst(2), lg = new InstancedBufferGeometry();
+  const SEG = 14, strip = [], tri = []; // a ribbon in short pieces, so a wire can curve
+  for (let i = 0; i <= SEG; i++) { strip.push(i / SEG, -1, 0, i / SEG, 1, 0); if (i) { const q = i * 2; tri.push(q - 2, q, q + 1, q - 2, q + 1, q - 1); } }
+  lg.setAttribute('position', new BufferAttribute(new Float32Array(strip), 3)); lg.setIndex(tri);
+  lg.setAttribute('on', live).setAttribute('ia', ia).setAttribute('ib', ib).setAttribute('ig', ig).setAttribute('bow', bow).setAttribute('iph', iph); lg.instanceCount = 0;
   const lm = mat(EU, LINE_V, LINE_F); lm.side = 2; const lines = new Mesh(lg, lm);
-  const PN = 14, ppos = attr(PN, 3), phot = attr(PN), pgrp = attr(PN), psz = attr(PN); pgrp.array.fill(-9); psz.array.fill(1.5);
-  const pulses = new Points(geo(ppos, phot, pgrp, psz), mat(PU, DOT_V, DOT_F));
-  for (const o of [lines, dots, pulses]) { o.frustumCulled = false; scene.add(o); }
+  for (const o of [lines, dots]) { o.frustumCulled = false; scene.add(o); }
 
-  let cur = null, want = null, edges = [], runs = null, w = 1, h = 1, dpr = 0, cap = 1, spin = 0, turn = 0;
+  let cur = null, want = null, edges = [], w = 1, h = 1, dpr = 0, cap = 1, turn = 0;
   const m = { x: 0, y: 0, tx: 0, ty: 0, seen: false };
   addEventListener('pointermove', (e) => { m.tx = (e.clientX / w) * 2 - 1; m.ty = 1 - (e.clientY / h) * 2; m.seen = true; }, { passive: true });
 
-  const applyEdges = () => { edges = want.e.slice(0, MAX); runs = want.run ?? null; lg.instanceCount = edges.length; edges.forEach(([i], k) => { ig.array[k] = want.g[i]; }); ig.needsUpdate = true; grp.array.set(want.g); grp.needsUpdate = true; cur = want; };
+  // Each signal starts at a few points and picks its own way through the drawing.
+  // Drawings marked `all` light up everywhere, one part after another.
+  const beats = [-1, -1], mix2 = (a) => [...a].sort(() => Math.random() - 0.5);
+  function fire(slot, f, turnNo = 0) {
+    const on = live.array, at = lamp.array;
+    for (let i = slot; i < on.length; i += 2) on[i] = f?.all ? 1 : 0;
+    for (let i = slot; i < at.length; i += 2) at[i] = f?.all ? 1 : 0;
+    if (f && !f.all) {
+      let row = f.inOrder ? [f.starts[turnNo % f.starts.length]] : mix2(f.starts).slice(0, f.first);
+      for (let step = 0; row.length && step < 14; step++) {
+        const next = new Set();
+        for (const i of row) { at[i * 2 + slot] = 1; f.skin[i]?.forEach((k) => (on[k * 2 + slot] = 1)); mix2(f.kids[i] ?? []).slice(0, f.fan ?? 1).forEach(([k, j]) => { on[k * 2 + slot] = 1; next.add(j); }); }
+        row = [...next].slice(0, 9);
+      }
+    }
+    live.needsUpdate = lamp.needsUpdate = true;
+  }
+  const applyEdges = () => {
+    cur = want; edges = cur.e; if (edges.length > MAX) throw new Error(`A lens drawing uses ${edges.length} lines; the limit is ${MAX}`);
+    lg.instanceCount = edges.length; NU.hues.value = cur.tint ?? 0;
+    edges.forEach(([i, j, b], k) => { ig.array[k] = cur.g[i]; bow.array[k] = b; iph.array[k * 2] = cur.ph[i]; iph.array[k * 2 + 1] = cur.ph[j]; });
+    phase.array.set(cur.ph); grp.array.set(cur.g); beats.fill(-1); fire(0); fire(1);
+    for (const a of [ig, bow, iph, phase, grp]) a.needsUpdate = true;
+  };
   function setForm(name) {
     const f = formation(name); if (f === want) return; want = f;
     if (still || !cur) { want.p.forEach((p, i) => base.set(p, i * 3)); hot.array.set(want.hot); sz.array.set(want.s); hot.needsUpdate = sz.needsUpdate = true; applyEdges(); }
@@ -204,8 +244,8 @@ export function createLens(canvas, { still, touch }) {
   // headline that covers the upper part, and always stays inside the glass.
   const EDGE = 0.9;
   function room(pose, f, flat) {
-    if (pose.form === 'sphere') return [0.17, 0, 0.74]; // the hero: clear of the headline on its left
-    if (pose.form === 'v') return [0.08, 0.02, 0.98]; // the closing initial has the ball to itself
+    if (pose.form === 'layers') return w > 860 ? [0.13, -0.12, 0.86] : [0, -0.05, 1]; // the hero: clear of the headline on its left and the text below
+    if (pose.form === 'untangle') return [0, 0, 0.94]; // the closing drawing has the ball to itself
     const b = pose.text && pose.textBox, { x, y, r } = pose; let off = 0, k = 1;
     if (b) {
       const over = (Math.min(b.right, x + r) - Math.max(b.left, x - r)) / (2 * r);
@@ -241,6 +281,7 @@ export function createLens(canvas, { still, touch }) {
       }
       hot.needsUpdate = sz.needsUpdate = true;
     }
+    if (still && cur !== want) applyEdges(); // without motion there is no fade to wait for
     const swap = cur !== want, ea = EU.alpha.value, la = (cur ?? want).la, target = swap ? 0 : (far > 0.35 ? 0.1 : 1) * (pose.net ?? 1) * la;
     EU.alpha.value += (target - ea) * (still ? 1 : swap ? 0.2 : 0.06);
     if (swap && ea < 0.04) applyEdges();
@@ -248,16 +289,13 @@ export function createLens(canvas, { still, touch }) {
     NU.sel.value = pose.active ?? -1;
 
     const A = pos.array, drf = want.calm ? 0 : 0.012;
-    for (let i = 0; i < N; i++) { const s = (i * 0.618) % 1; A[i * 3] = base[i * 3] + drf * Math.sin(t + s * 40); A[i * 3 + 1] = base[i * 3 + 1] + drf * Math.cos(t * 0.8 + s * 30); A[i * 3 + 2] = base[i * 3 + 2] + drf * Math.sin(t * 0.7 + s * 20); }
+    for (let i = 0; i < N; i++) { const s = (i * 0.618) % 1; A[i * 3] = base[i * 3] + drf * Math.sin(t + s * 40); A[i * 3 + 1] = base[i * 3 + 1] * (cur?.beat?.[i] && !still ? 0.62 + 0.38 * Math.sin(t * 3.4 + cur.beat[i] * 1.9) * Math.sin(t * 1.3 + cur.beat[i]) : 1) + drf * Math.cos(t * 0.8 + s * 30); A[i * 3 + 2] = base[i * 3 + 2] + drf * Math.sin(t * 0.7 + s * 20); }
     pos.needsUpdate = true;
     for (let k = 0; k < edges.length; k++) { const [i, j] = edges[k]; for (let q = 0; q < 3; q++) { ia.array[k * 3 + q] = A[i * 3 + q]; ib.array[k * 3 + q] = A[j * 3 + q]; } }
     ia.needsUpdate = ib.needsUpdate = true;
 
-    // flat, readable layouts sway; the rest turn
-    const flat = /segments|wave|boxes|^flow|^v$/.test(pose.form);
-    const sways = flat || /agents|outliers|six|cloud/.test(pose.form); // turning these fully would hide one part behind another
-    spin = sways ? 0 : spin + dt * 0.1;
-    const amp = want.calm ? 0.2 : 0.35, aim = still ? amp * 0.7 : sways ? Math.sin(t * 0.4) * amp : spin;
+    // every drawing sways a little; a full turn would hide one part behind another
+    const flat = want.flat, amp = want.calm ? 0.2 : 0.35, aim = (want.turn ?? 0) + (still ? (want.flat ? amp * 0.5 : 0) : Math.sin(t * 0.38) * amp * 0.6);
     turn += (aim - turn) * (still ? 1 : 0.08); const sway = turn;
     E.set((want.calm ? 0.08 : 0.16) - m.y * 0.2, sway + m.x * (want.calm ? 0.25 : 0.5), 0); NU.rot.value.setFromMatrix4(M4.makeRotationFromEuler(E));
     const rr = Math.min(pose.r, 420);
@@ -265,21 +303,19 @@ export function createLens(canvas, { still, touch }) {
     const [X, Y, K] = room(pose, want, flat), ease = still ? 1 : 0.09; ox += (X - ox) * ease; off += (Y - off) * ease; fit += (K - fit) * ease;
     NU.nc.value.set(ox * U.R.value, -off * U.R.value); NU.nk.value = fit;
 
-    // pulses: along whole wires in a workflow, along random links elsewhere
-    const a = ppos.array;
-    for (let i = 0; i < PN; i++) {
-      const T = t * (runs ? 0.42 : 0.5) + i * 0.37, k = Math.floor(T); let f = T % 1, x, y;
-      if (runs) { const r = runs[(i * 5 + k * 3) % runs.length], q = f * (r.length - 1), s = Math.min(r.length - 2, Math.floor(q)); x = r[s]; y = r[s + 1]; f = q - s; }
-      else [x, y] = edges[(i * 13 + k * 7) % edges.length];
-      for (let j = 0; j < 3; j++) a[i * 3 + j] = A[x * 3 + j] * (1 - f) + A[y * 3 + j] * f;
-    }
-    ppos.needsUpdate = true;
+    // signals through the layered network, two at a time
+    if (cur) [0, 1].forEach((slot) => {
+      const T = still ? 0.62 + slot * 9 : t / 4.2 + slot * 0.5, k = Math.floor(T);
+      if (beats[slot] !== k) { beats[slot] = k; fire(slot, cur, k); }
+      NU.front.value.setComponent(slot, -1 + (T % 1) * 2.9);
+    });
 
     // headline under the glass
     const g = pose.text && glass.get(pose.text);
     U.hasText.value = g ? pose.textAlpha : 0;
     if (g) { const b = pose.textBox, k = 2 / h, [x, y] = toP(b.left - g.pad, b.bottom + g.pad); U.text.value = g.tex; U.box.value.set(x, y, (b.width + g.pad * 2) * k, (b.height + g.pad * 2) * k); }
     renderer.setRenderTarget(rt); renderer.render(sky, cam); renderer.setRenderTarget(null); renderer.render(scene, cam);
+    after?.(renderer, cam, U, { w, h, dpr }); // the Learn page draws its own sculptures in the glass
 
     // Match the resolution to the device: only step down after sustained slowness
     // (pauses and background tabs don't count), and step back up when it recovers.
@@ -294,5 +330,5 @@ export function createLens(canvas, { still, touch }) {
     return { x: ((U.c.value.x / U.a.value + 1) / 2) * w, y: ((1 - U.c.value.y) / 2) * h };
   }
   resize();
-  return { frame, resize, setText };
+  return { frame, resize, setText, time: () => U.t.value };
 }

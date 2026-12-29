@@ -40,7 +40,9 @@ Every later push to `main` redeploys. All asset paths are relative, so nothing n
 | Project text colours | `accent` in `src/content.js`, one for dark and one for light |
 | Resume | edit the Word file in the local `resume` folder (not in this repository), save it as PDF over `public/Vedant-Balapurkar-Resume.pdf` |
 | Motion graphics (Expertise and current role) | drawings in `src/motion.js`, movement in `src/motion-play.js` |
+| Case study depth (status, my part, system, decisions, scale, limits) | `src/deep.js` |
 | Link preview image | `public/og.jpg` (1200 x 630) |
+| Learn page (`learn.html`) | words in `src/story.js`, 3D shapes in `src/shapes.js`, layout in `src/learn.css` |
 | Lens shader and network | `src/gl.js`, `src/formations.js` |
 
 ## How it adapts
@@ -48,5 +50,7 @@ Every later push to `main` redeploys. All asset paths are relative, so nothing n
 - The lens lowers its own resolution if a device can't keep up, and uses a simpler shader on touch screens.
 - With reduced motion turned on, the lens is still and nothing animates in.
 - Without WebGL, the site shows a static background. Without JavaScript, all content is still readable.
+
+© 2026 Vedant Balapurkar. All rights reserved.
 
 The Albert Sans font is self-hosted under the SIL Open Font License (`src/fonts/OFL-LICENSE.txt`).

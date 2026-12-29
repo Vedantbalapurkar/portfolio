@@ -1,0 +1,187 @@
+// 3D sculptures made of points, for the glass ball on the Learn page.
+// Each shape is a list of parts: [share of the points, function that returns x, y, z, glow, group].
+// Everything fits in a unit sphere. Glow 0 is a normal point, 1 is a bright one.
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const TAU = Math.PI * 2, pick = (a) => a[Math.floor(rnd() * a.length)], mix = (a, b, t) => a + (b - a) * t;
+const onLine = (a, b, w = 0.008) => { const t = rnd(); return a.map((x, i) => mix(x, b[i], t) + (rnd() - 0.5) * w); };
+const onBall = (c, r) => { const z = rnd() * 2 - 1, a = rnd() * TAU, s = Math.sqrt(1 - z * z) * r; return [c[0] + Math.cos(a) * s, c[1] + Math.sin(a) * s, c[2] + z * r]; };
+const turn = ([x, y, z], rx, rz = 0) => { const c = Math.cos(rx), s = Math.sin(rx), y1 = y * c - z * s, z1 = y * s + z * c, C = Math.cos(rz), S = Math.sin(rz); return [x * C - y1 * S, x * S + y1 * C, z1]; };
+// mostly the edges of a box, with a light fill, so it reads as a solid
+const onBox = (c, w, h, d, edges = 0.72) => {
+  const v = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], side = () => (rnd() < 0.5 ? -0.5 : 0.5), free = Math.floor(rnd() * 3);
+  if (rnd() < edges) { for (let i = 0; i < 3; i++) if (i !== free) v[i] = side(); } else v[free] = side();
+  return [c[0] + v[0] * w, c[1] + v[1] * h, c[2] + v[2] * d];
+};
+const by = (rows, size) => { const total = rows.reduce((s, r) => s + size(r), 0); return () => { let t = rnd() * total; for (const r of rows) if ((t -= size(r)) <= 0) return r; return rows.at(-1); }; };
+const len = ([a, b]) => Math.hypot(...a.map((x, i) => x - b[i]));
+
+// letters become solid: draw them once, then stack the outline and a light fill in depth
+function solid(text, width, depth = 0.13) {
+  const S = 220, cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }); cv.width = cv.height = S;
+  g.font = `600 ${S * 0.8}px "Albert Sans", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const m = g.measureText(text), k = Math.min(1, (S * 0.94) / m.width), up = m.actualBoundingBoxAscent, down = m.actualBoundingBoxDescent;
+  g.translate(S / 2, S / 2); g.scale(k, k); g.fillText(text, 0, (up - down) / 2);
+  const px = g.getImageData(0, 0, S, S).data, on = (x, y) => px[(y * S + x) * 4 + 3] > 128, rim = [], fill = [];
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) if (on(x, y)) (on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1) ? fill : rim).push([x, y]);
+  const at = ([x, y], z) => [((x + rnd()) / S - 0.5) * width, (0.5 - (y + rnd()) / S) * width, z];
+  return [
+    [5, () => [...at(pick(rim), pick([-depth, depth])), 0.35]],
+    [2.6, () => [...at(pick(rim), mix(-depth, depth, rnd())), 0]],
+    [2.4, () => [...at(pick(fill), pick([-depth, depth])), 0]],
+  ];
+}
+
+const draw = {
+  // a sphere of raw points around a bright core: the start and the end of the page
+  core: () => [
+    [6, () => { const p = onBall([0, 0, 0], 0.84); return [...p, rnd() < 0.03 ? 1 : 0]; }],
+    [3, () => { const a = rnd() * TAU, r = 0.16 + 0.5 * Math.sqrt(rnd()), t = a + r * 7; return [...turn([Math.cos(t) * r, (rnd() - 0.5) * 0.05, Math.sin(t) * r], 0.45, 0.25), 0.1]; }],
+    [1.4, () => { const p = onBall([0, 0, 0], 0.13 * Math.cbrt(rnd())); return [...p, 0.8]; }],
+  ],
+  question: () => solid('?', 1.5),
+  letters: () => solid('AI', 1.45, 0.16),
+  // 20 x 20 light sensors, wired to one decision
+  perceptron() {
+    const cell = (i, j) => [-0.58, (j - 9.5) * 0.062, (i - 9.5) * 0.062], out = [0.68, 0, 0], wires = Array.from({ length: 64 }, () => [cell(Math.floor(rnd() * 20), Math.floor(rnd() * 20)), out]);
+    return [
+      [5, () => { const i = Math.floor(rnd() * 20), j = Math.floor(rnd() * 20), c = cell(i, j), mark = i > 2 && i < 8 && j > 6 && j < 13; return [c[0], c[1] + (rnd() - 0.5) * 0.026, c[2] + (rnd() - 0.5) * 0.026, mark ? 0.9 : 0]; }],
+      [4.4, () => { const [a, b] = pick(wires); return [...onLine(a, b, 0.004), 0]; }],
+      [1, () => [...onBall(out, 0.13), 0.85]],
+    ];
+  },
+  winter() {
+    const lines = [];
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + TAU / 12, at = (r, o = 0, e = 0) => [Math.cos(a) * r + Math.cos(a + o) * e, Math.sin(a) * r + Math.sin(a + o) * e, 0]; lines.push([[0, 0, 0], at(0.8)]); for (const [r, e] of [[0.24, 0.15], [0.42, 0.24], [0.6, 0.17]]) lines.push([at(r), at(r, 0.95, e)], [at(r), at(r, -0.95, e)]); }
+    const next = by(lines, len);
+    return [
+      [8, () => { const [a, b] = next(), p = onLine(a, b, 0.022); p[2] = (rnd() - 0.5) * 0.07; return [...p, 0.15]; }],
+      [1.6, () => { const p = onBall([0, 0, 0], 0.86 * Math.cbrt(rnd())); return [...p, 0]; }],
+    ];
+  },
+  layers() {
+    // columns, left to right, so the layers can be counted
+    const plan = [[-0.7, 0.24, 4], [-0.24, 0.23, 6], [0.24, 0.23, 6], [0.7, 0.28, 2]].map(([x, gap, n]) => Array.from({ length: n }, (_, i) => [x, (i - (n - 1) / 2) * gap, 0]));
+    const wires = plan.slice(1).flatMap((row, l) => plan[l].flatMap((a) => row.map((b) => [a, b]))), back = [[plan[3][0], plan[2][1]], [plan[2][1], plan[1][3]], [plan[1][3], plan[0][2]]], nodes = plan.flat();
+    return [
+      [5, () => { const [a, b] = pick(wires); return [...onLine(a, b, 0.003), 0]; }],
+      [1.1, () => { const [a, b] = pick(back); return [...onLine(a, b, 0.012), 1]; }], // the error on its way back
+      [4.4, () => { const c = pick(nodes); return [...onBall(c, 0.07), c === plan[3][0] ? 1 : 0.4]; }],
+    ];
+  },
+  // a chess king, turned on a lathe, on four squares of the board
+  king() {
+    const prof = [[0.34, -0.72], [0.36, -0.64], [0.3, -0.58], [0.26, -0.5], [0.17, -0.4], [0.125, -0.2], [0.115, 0.02], [0.14, 0.12], [0.24, 0.16], [0.24, 0.2], [0.15, 0.23], [0.17, 0.32], [0.25, 0.5], [0.2, 0.54], [0.06, 0.58]].map(([r, y]) => [r * 1.05, y]);
+    const next = by(prof.slice(1).map((b, i) => [prof[i], b]), ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) * (a[0] + b[0] + 0.12));
+    return [
+      [7.4, () => { const [a, b] = next(), t = rnd(), r = mix(a[0], b[0], t), q = rnd() * TAU; return [Math.cos(q) * r, mix(a[1], b[1], t), Math.sin(q) * r, 0]; }],
+      [1.7, () => { const [r, y] = pick([prof[1], prof[8], prof[9], prof[12]]), q = rnd() * TAU; return [Math.cos(q) * r, y, Math.sin(q) * r, 0.5]; }],
+      [0.9, () => [...(rnd() < 0.55 ? onBox([0, 0.7, 0], 0.055, 0.24, 0.05) : onBox([0, 0.72, 0], 0.18, 0.055, 0.05)), 0.9]],
+      [2, () => { const i = Math.floor(rnd() * 4) - 2, j = Math.floor(rnd() * 4) - 2; return (i + j) & 1 ? [(i + rnd()) * 0.23, -0.73, (j + rnd()) * 0.23, 0] : [(i + pick([0, 1])) * 0.23, -0.73, (j + rnd()) * 0.23, 0]; }],
+    ];
+  },
+  // an image becomes smaller and deeper stacks of features, then one answer
+  convolution() {
+    const stacks = [[-0.66, 1.02, 1, 0], [-0.32, 0.74, 3, 0.075], [0.08, 0.5, 5, 0.062], [0.44, 0.27, 6, 0.045]], sheets = stacks.flatMap(([x, s, n, gap]) => Array.from({ length: n }, (_, i) => [x + i * gap, s]));
+    const next = by(sheets, (q) => q[1]);
+    return [
+      [7, () => { const [x, s] = next(); if (x === -0.66) { const y = rnd() - 0.5, z = rnd() - 0.5; return rnd() < 0.4 ? [x, y * s, pick([-0.5, 0.5]) * s, 0.2] : rnd() < 0.6 ? [x, pick([-0.5, 0.5]) * s, z * s, 0.2] : [x, (Math.sin(z * 7) * 0.12 - 0.12) * s - rnd() * 0.14, z * s, 0.1]; } return rnd() < 0.7 ? (rnd() < 0.5 ? [x, pick([-0.5, 0.5]) * s, (rnd() - 0.5) * s, 0.2] : [x, (rnd() - 0.5) * s, pick([-0.5, 0.5]) * s, 0.2]) : [x, (rnd() - 0.5) * s, (rnd() - 0.5) * s, 0]; }],
+      [0.6, () => [...onBall([-0.66, 0.26, 0.22], 0.09).map((v, i) => (i ? v : -0.66)), 0.8]],
+      [1.6, () => { const a = pick(sheets), y = pick([-0.5, 0.5]), z = pick([-0.5, 0.5]), b = sheets[Math.min(sheets.length - 1, sheets.indexOf(a) + 1)]; return [...onLine([a[0], y * a[1], z * a[1]], [b[0], y * b[1], z * b[1]], 0.003), 0]; }],
+      [0.7, () => [...onBall([0.84, 0, 0], 0.07), 1]],
+    ];
+  },
+  go() {
+    const at = (i, j, h = 0) => turn([(i - 9) * 0.068, h, (j - 9) * 0.068], 0.62), taken = new Set(), stones = [];
+    while (stones.length < 46) { const i = 2 + Math.floor(rnd() * 15), j = 2 + Math.floor(rnd() * 15), k = i * 19 + j; if (!taken.has(k)) { taken.add(k); stones.push([i, j, stones.length % 2]); } }
+    return [
+      [4.4, () => { const k = Math.floor(rnd() * 19), t = rnd() * 18; return [...(rnd() < 0.5 ? at(k, t) : at(t, k)), 0]; }],
+      [5, () => { const [i, j, white] = pick(stones), a = rnd() * TAU, r = white ? Math.sqrt(rnd()) : 1; return [...turn([(i - 9) * 0.068 + Math.cos(a) * r * 0.031, 0.02 + (white ? 0.018 * (1 - r * r) : 0), (j - 9) * 0.068 + Math.sin(a) * r * 0.031], 0.62), white ? 0.75 : 0.15]; }],
+      [0.9, () => { const s = 0.7, t = (rnd() * 2 - 1) * s; return [...turn(rnd() < 0.5 ? [t, -0.02 - rnd() * 0.07, pick([-s, s])] : [pick([-s, s]), -0.02 - rnd() * 0.07, t], 0.62), 0.1]; }],
+    ];
+  },
+  // every word looks at every other word; one of them is asking
+  attention() {
+    const n = 9, x = (i) => (i - 4) * 0.185, pairs = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+    const arc = (i, j, up) => { const t = rnd() * Math.PI, c = (x(i) + x(j)) / 2, r = (x(j) - x(i)) / 2; return [c - Math.cos(t) * r, up * (0.07 + Math.sin(t) * r * 0.92), Math.sin(t) * r * 0.42 * up]; };
+    return [
+      [4.6, () => [...arc(...pick(pairs), pick([-1, 1])), 0]],
+      [2.4, () => { const j = pick([0, 1, 2, 4, 5, 6, 7, 8]); return [...arc(Math.min(3, j), Math.max(3, j), 1), 0.7]; }],
+      [3, () => { const i = Math.floor(rnd() * n); return [...onBox([x(i), 0, 0], 0.135, 0.1, 0.1), i === 3 ? 1 : 0.35]; }],
+    ];
+  },
+  chat() {
+    const W = 0.66, H = 0.42, r = 0.2, y0 = 0.12, path = [];
+    for (const [cx, cy, a] of [[W - r, H - r, 0], [-W + r, H - r, 1], [-W + r, -H + r, 2], [W - r, -H + r, 3]]) for (let i = 0; i <= 10; i++) { const q = ((a + i / 10) * Math.PI) / 2; path.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r + y0]); if (a === 2 && i === 10) path.push([-0.36, -H + y0], [-0.46, -H - 0.28 + y0], [-0.12, -H + y0]); }
+    const next = by(path.map((p, i) => [p, path[(i + 1) % path.length]]), len);
+    return [
+      [6.4, () => { const [a, b] = next(), p = onLine(a, b, 0.004), side = rnd(); return [...p, side < 0.75 ? pick([-0.15, 0.15]) : (rnd() - 0.5) * 0.3, side < 0.75 ? 0.3 : 0]; }],
+      [1.4, () => [(rnd() * 2 - 1) * W * 0.94, (rnd() * 2 - 1) * H * 0.9 + y0, pick([-0.15, 0.15]), 0]],
+      [2, () => [...onBall([pick([-0.28, 0, 0.28]), y0, 0], 0.082), 0.9]],
+    ];
+  },
+  // a planner in the middle, tools in orbit
+  agents() {
+    const rings = [[0.55, 0.35, 0.1], [0.72, -0.5, 0.5], [0.86, 0.15, -0.7]], on = ([r, rx, rz], a) => turn([Math.cos(a) * r, 0, Math.sin(a) * r], rx, rz);
+    const tools = rings.flatMap((q, i) => Array.from({ length: i + 2 }, (_, j) => on(q, (j / (i + 2)) * TAU + i * 1.1 + 0.5)));
+    return [
+      [3.4, () => [...on(pick(rings), rnd() * TAU), 0]],
+      [2, () => { const p = onBall([0, 0, 0], 0.2); return [...p, 0.8]; }],
+      [3.2, () => [...onBox(pick(tools), 0.12, 0.12, 0.12, 0.85), 0.5]],
+      [1.4, () => { const t = pick(tools); return [...onLine(t.map((v) => v * 0.3), t, 0.003), 0.1]; }],
+    ];
+  },
+  cap() {
+    const tilt = (p) => turn(p, 0.42, -0.06), D = 0.78, y = 0.16, board = (u, v, h) => tilt([(u - v) * D * 0.72, y + h, (u + v) * D * 0.72]);
+    return [
+      [4, () => { const t = rnd() * 2 - 1, s = pick([-1, 1]), h = pick([0, 0.05]); return [...(rnd() < 0.5 ? board(t, s, h) : board(s, t, h)).map((v) => v * 0.86), 0.45]; }],
+      [2.2, () => [...board(rnd() * 2 - 1, rnd() * 2 - 1, 0.05).map((v) => v * 0.86), 0]],
+      [3, () => { const a = rnd() * TAU, e = rnd() < 0.45; return [...tilt([Math.cos(a) * 0.4, e ? -0.3 : mix(-0.3, y, rnd()), Math.sin(a) * 0.4]), e ? 0.4 : 0]; }],
+      [0.9, () => { const t = rnd(), end = [0.5, y + 0.05, 0.36]; return [...tilt(t < 0.5 ? [end[0] * t * 2, end[1] + 0.02, end[2] * t * 2] : [end[0], end[1] - (t - 0.5) * 0.9, end[2]]), 0.8]; }],
+      [0.7, () => [...tilt([0.5 + (rnd() - 0.5) * 0.07, -0.26 - rnd() * 0.16, 0.36 + (rnd() - 0.5) * 0.07]), 1]],
+    ];
+  },
+  // measurements, then a forecast that keeps going
+  forecast() {
+    const f = (x) => 0.2 * Math.sin(x * 5.2) + 0.1 * Math.sin(x * 11 + 1) + x * 0.32, split = 0.22;
+    return [
+      [3.2, () => { const i = Math.floor(rnd() * 15), x = -0.72 + i * 0.066; return [...onBox([x, (f(x) - 0.55) / 2, 0], 0.04, Math.max(0.05, f(x) + 0.55), 0.18, 0.8), 0]; }],
+      [2, () => { const x = mix(-0.74, split, rnd()); return [x, f(x) + 0.04 + (rnd() - 0.5) * 0.012, 0.1, 0.6]; }],
+      [2, () => { const k = Math.floor(rnd() * 9), x = mix(split, 0.78, (k + rnd() * 0.6) / 9); return [x, f(x) + 0.04, 0.1, 1]; }],
+      [2, () => { const x = mix(split, 0.78, rnd()), w = (x - split) * 0.42, s = rnd() < 0.6 ? pick([-1, 1]) : rnd() * 2 - 1; return [x, f(x) + 0.04 + s * w, 0.1, 0]; }],
+      [1, () => [mix(-0.78, 0.78, rnd()), -0.55, pick([-0.1, 0.1, 0.2]), 0.1]],
+    ];
+  },
+  blocks() {
+    const cubes = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) cubes.push([x * 0.36, y * 0.36, z * 0.36]);
+    const lift = cubes.findIndex((c) => c[0] > 0 && c[1] > 0 && c[2] > 0); cubes[lift] = [0.44, 0.46, 0.44];
+    return [[9, () => { const i = Math.floor(rnd() * 27); return [...onBox(cubes[i], 0.27, 0.27, 0.27, 0.9), i === lift ? 1 : [4, 13, 22, 10].includes(i) ? 0.45 : 0]; }]];
+  },
+  // a ribbon with no end
+  endless: () => [[9, () => { const a = rnd() * TAU, w = pick([-1, 1, rnd() * 2 - 1]) * 0.15, k = 1 / (1 + Math.sin(a) ** 2), x = 0.84 * Math.cos(a) * k, y = 0.92 * Math.sin(a) * Math.cos(a) * k, q = a * 1.5; return [x, y + Math.cos(q) * w, Math.sin(a) * 0.3 + Math.sin(q) * w, Math.abs(w) > 0.149 ? 0.4 : 0]; }]],
+};
+
+// where each technology sits on the globe: topics around the equator, their items in a small zigzag
+export const place = (topic, topics, item, items) => {
+  const lon = (topic / topics) * TAU + (item % 2 ? 0.26 : -0.26) * (items > 1 ? 1 : 0), lat = ((items - 1) / 2 - item) * 0.31;
+  return [Math.sin(lon) * Math.cos(lat) * 0.86, Math.sin(lat) * 0.86, Math.cos(lon) * Math.cos(lat) * 0.86];
+};
+const globe = (sizes) => () => {
+  const nodes = sizes.flatMap((n, t) => Array.from({ length: n }, (_, i) => [place(t, sizes.length, i, n), t]));
+  const links = nodes.flatMap(([a, t], i) => nodes.slice(i + 1).filter(([, u]) => u === t).map(([b]) => [a, b, t]));
+  return [
+    [3.6, () => { const k = Math.floor(rnd() * 12), a = rnd() * TAU; if (rnd() < 0.5) return [...turn([Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0], 0).map((v, i, p) => (i === 0 ? p[0] * Math.cos((k / 12) * Math.PI) : i === 2 ? p[0] * Math.sin((k / 12) * Math.PI) : v)), 0, -1]; const y = ((k % 9) - 4) * 0.19, r = Math.sqrt(Math.max(0, 0.74 - y * y)); return [Math.cos(a) * r, y, Math.sin(a) * r, 0, -1]; }],
+    [3, () => { const [a, b, t] = pick(links), q = rnd(), p = a.map((v, i) => mix(v, b[i], q)), l = 0.87 / Math.hypot(...p); return [...p.map((v) => v * l), 0.2, t]; }],
+    [3, () => { const [c, t] = pick(nodes); return [...onBall(c, 0.036), 0.8, t]; }],
+  ];
+};
+
+export function shapes(count, sizes) {
+  const make = { ...draw, globe: globe(sizes) }, cache = {};
+  return (name) => cache[name] ??= (() => {
+    seed = 11; const parts = make[name](), total = parts.reduce((s, p) => s + p[0], 0), at = new Float32Array(count * 3), hot = new Float32Array(count), group = new Float32Array(count).fill(-1);
+    let i = 0, sum = 0;
+    for (const [share, point] of parts) for (sum += share; i < Math.round((sum / total) * count); i++) { const [x, y, z, h = 0, g = -1] = point(); at.set([x, y, z], i * 3); hot[i] = h; group[i] = g; }
+    return { at, hot, group };
+  })();
+}

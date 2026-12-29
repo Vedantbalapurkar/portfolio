@@ -1,0 +1,46 @@
+// What every page shares: the theme switch, smooth scrolling and the floating header.
+import gsap from 'gsap';
+import Lenis from 'lenis';
+
+export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const root = document.documentElement;
+export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
+
+/* ---------- light and dark: the new theme opens from the switch like a lens ---------- */
+const mode = $('#mode'), themeColor = $('meta[name="theme-color"]'), repaint = [];
+export const isLight = () => root.dataset.theme === 'light', onTheme = (fn) => repaint.push(fn);
+function paintTheme(light) {
+  if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+  themeColor.content = light ? '#f3f6fb' : '#07080c';
+  mode.setAttribute('aria-label', `Switch to ${light ? 'dark' : 'light'} theme`);
+}
+paintTheme(isLight());
+mode.onclick = () => {
+  const light = !isLight(), b = mode.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch { /* private mode: the choice lasts for this visit */ }
+  const apply = () => { paintTheme(light); repaint.forEach((fn) => fn()); };
+  if (still || !document.startViewTransition) return apply();
+  document.startViewTransition(apply).ready.then(() => root.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] },
+    { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+};
+
+/* ---------- scrolling and navigation ---------- */
+export const lenis = !still && !touch ? new Lenis({ anchors: true, lerp: 0.12 }) : null;
+if (lenis) gsap.ticker.lagSmoothing(0);
+
+const bar = $('.bar'), burger = $('.burger'), menu = $('#menu');
+const setBar = () => bar.classList.toggle('solid', scrollY > innerHeight * 0.35);
+addEventListener('scroll', setBar, { passive: true }); setBar();
+const setMenu = (open) => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); root.style.overflow = open ? 'hidden' : ''; };
+burger.onclick = () => setMenu(burger.getAttribute('aria-expanded') !== 'true');
+menu.addEventListener('click', (e) => e.target.closest('a') && setMenu(false));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
+document.addEventListener('click', (e) => menu.classList.contains('open') && !bar.contains(e.target) && setMenu(false));
+matchMedia('(min-width: 861px)').addEventListener('change', () => setMenu(false));
+// the highlight in the header follows the pointer, then returns to the section being read
+export const mark = (a = $('[aria-current]', menu)) => { menu.classList.toggle('marked', !!a); if (a) { menu.style.setProperty('--x', `${a.offsetLeft}px`); menu.style.setProperty('--w', `${a.offsetWidth}px`); } };
+menu.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) mark(a); }); menu.addEventListener('pointerleave', () => mark());
+addEventListener('resize', () => mark()); document.fonts.ready.then(() => mark());
