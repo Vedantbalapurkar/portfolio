@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import Lenis from 'lenis';
 import { createFlow } from './flow.js';
+import { story } from './motion-play.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
@@ -61,8 +62,24 @@ skills.forEach((li) => { li.onpointerenter = (e) => e.pointerType === 'mouse' &&
 function pickSkill() {
   const mid = innerHeight * 0.5; let best = hoverGroup;
   if (!best) for (const li of skills) { const b = li.getBoundingClientRect(); if (b.top < mid && b.bottom >= mid) best = li; }
-  skills.forEach((li) => li.classList.toggle('on', li === best)); active = best ? +best.dataset.group : -1;
+  skills.forEach((li) => li.classList.toggle('on', li === best)); active = best ? +best.dataset.group : -1; showGraphic(active);
 }
+
+/* ---------- motion graphics: on wide screens the lens shows the skill you are reading, on phones each skill has its own ---------- */
+const wide = matchMedia('(min-width: 861px)'), graphics = $$('.skills .mg'), skillStage = $('.expertise .stage');
+const screen = document.createElement('div'); screen.className = 'screen'; skillStage.append(screen);
+const tales = new Map(still ? [] : $$('.mg').map((el) => [el, story(el)])), inView = new Set(); let shown = 0;
+const showing = (el) => inView.has(el) && (!wide.matches || !graphics.includes(el) || graphics[shown] === el);
+const playTales = () => tales.forEach((tl, el) => tl.paused(!showing(el)));
+function showGraphic(i) {
+  if (i < 0 || i === shown) return;
+  graphics[shown].classList.remove('on'); shown = i; graphics[i].classList.add('on');
+  if (wide.matches) tales.get(graphics[i])?.restart(); playTales();
+}
+function placeGraphics() { graphics.forEach((g, i) => (wide.matches ? screen.append(g) : $('h3', skills[i]).after(g))); playTales(); }
+graphics[0].classList.add('on'); placeGraphics(); wide.addEventListener('change', placeGraphics);
+const tellers = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target))); playTales(); }, { threshold: 0.2 });
+$$('.mg').forEach((el) => tellers.observe(el));
 
 /* ---------- solution designs: the row you point at takes shape in the lens ---------- */
 const designs = $$('.designs li a'), designStage = $('.designs .stage');
@@ -174,7 +191,7 @@ if (!still) {
 
 /* ---------- the lens follows the .stage elements in the layout ---------- */
 const shaded = $$('[data-shade]');
-const stages = $$('.stage').map((el) => ({ el, get form() { return el.dataset.form; }, hue: +(el.dataset.hue ?? 0), energy: +el.dataset.energy, net: el.classList.contains('far') ? 0.1 : 1, glow: el.classList.contains('far') ? 0.3 : 1 }));
+const stages = $$('.stage').map((el) => ({ el, get form() { return el.dataset.form; }, hue: +(el.dataset.hue ?? 0), energy: +el.dataset.energy, get net() { return el.classList.contains('far') ? 0.1 : el === skillStage && wide.matches ? 0.07 : 1; }, glow: el.classList.contains('far') ? 0.3 : 1 }));
 const titles = $$('[data-glass]');
 const intro = { v: still ? 1 : 0 };
 let lens, masked = null;
@@ -202,6 +219,9 @@ function pose() {
 }
 function draw(dt) {
   pickSkill(); const p = pose(), o = lens.frame(dt, p);
+  // the picture belongs to the glass: it drifts with it and goes out when the lens flies on
+  if (wide.matches) { const s = stages.find((q) => q.el === skillStage), dx = o.x - s.x, dy = o.y - s.y, near = clamp(1.25 - Math.hypot(dx, dy) / (s.r * 0.4)) * (1 - zoom.v); screen.style.opacity = near.toFixed(2); if (near) screen.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`; }
+  else if (screen.style.opacity) screen.removeAttribute('style');
   if (masked && masked !== p.text) { masked.classList.remove('cut'); masked = null; }
   if (p.text) { const s = p.text.style; masked = p.text; masked.classList.add('cut'); s.setProperty('--mx', `${o.x - p.textBox.left}px`); s.setProperty('--my', `${o.y - p.textBox.top}px`); s.setProperty('--mr', `${p.r}px`); }
 }

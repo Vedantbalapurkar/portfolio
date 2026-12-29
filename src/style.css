@@ -128,6 +128,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .skills p{color:var(--soft);max-width:54ch;margin:10px 0 14px}
 .skills .proof{color:var(--white);font-size:clamp(19px,1.5vw,23px);line-height:1.4;max-width:44ch;margin-bottom:0}
 .skills>h3{border-top:1px solid var(--line);padding-top:clamp(24px,2.6vw,40px);margin-bottom:12px}
+/* the lens as a screen for the skill in view */
+.screen{position:absolute;inset:0;display:grid;place-items:center}
+.screen .mg{grid-area:1/1;width:80%;opacity:0;scale:.92;filter:blur(10px);transition:opacity .45s,scale .6s cubic-bezier(.2,.8,.2,1),filter .45s}
+.screen .mg.on{opacity:1;scale:1;filter:none}
+.no-gl .expertise .stage{border-radius:50%;background:var(--glass);box-shadow:inset 0 0 0 1px var(--ring)}
 .tech{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:18px}
 .skills .tech{transition:color .5s}
 .skills .on .tech{color:var(--tech)}
@@ -194,7 +199,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .job{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px 5vw;border-top:1px solid var(--line);padding:clamp(28px,3.4vw,52px) 0}
 .job h3{font-size:clamp(28px,3.1vw,48px);margin-bottom:14px}
 .job header p{color:var(--soft)}
-.job dl{display:grid;gap:20px}
+.job .mg{width:min(100%,460px);margin-top:26px}
+.job dl{display:grid;gap:20px;align-content:start}
 .job dl div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 20px}
 .job dt{font-weight:500}.job dd{color:var(--body)}
 
@@ -314,6 +320,11 @@ dialog::backdrop{background:none}
 .dg .card{fill:var(--d-card);stroke:var(--d-a)}.dg .cardb{fill:var(--d-cardb);stroke:var(--d-s)}
 .dg .f{fill:#2f7fd6}.dg .g{fill:var(--d-g)}.dg .w{fill:var(--d-a)}.dg .dq{fill:var(--d-dq)}
 .dg .k{stroke:var(--d-k);stroke-width:3}.dg .ink{fill:var(--d-k)}
+.dg .band{fill:var(--d-b);fill-opacity:.2}.dg .halo{fill:var(--d-b);fill-opacity:.35}
+.mg{display:block;overflow:visible}
+.mg .m-packet{opacity:0}
+.mg .f~.m-tick,.mg .f~g .m-tick{stroke:#fff}
+.mg .m-limit{stroke-dasharray:3 8}
 .dg text{font-family:"Albert Sans","Nirmala UI","Noto Sans Devanagari",sans-serif;font-weight:300}
 @keyframes flow{to{stroke-dashoffset:-14}}
 
@@ -365,6 +376,7 @@ dialog::backdrop{background:none}
   .focus li{row-gap:12px;padding:20px 0;align-items:start}
   .focus .turn{grid-column:1/-1;grid-row:1}
   .expertise .stagebox{grid-row:2;margin-bottom:36px}
+  .skills .mg{width:min(100%,400px);margin:18px auto 14px}
   .expertise .stage{position:relative;top:auto;width:min(76vw,44svh);height:auto}
   .project{display:flex;flex-direction:column;gap:0;min-height:0;padding-block:0 72px}
   .project .stagebox{order:-1}

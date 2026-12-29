@@ -178,19 +178,30 @@ export const more = [
 export const timeline = [
   { label: 'B.Tech, AI and ML', s: 2020.5, e: 2024.5 },
   { label: 'MoreYeahs internship', s: 2023.5, e: 2023.67 },
-  { label: 'Futurism Technologies', s: 2024.08, main: true },
+  { label: 'Futurism Technologies', s: 2024.08, e: 2026.83 },
+  { label: 'Senior AI Engineer', s: 2026.83, main: true },
 ];
 
 export const jobs = [
   {
+    role: 'Senior AI Engineer',
+    when: 'November 2026 to present',
+    art: true, // the animated workflow, drawn in motion.js
+    points: [
+      ['AI agents', 'Design and build AI agents that plan a task, call the right tools and hand work to each other.'],
+      ['Automation', 'Automate multi-step workflows, so routine work moves between systems without manual handoffs.'],
+      ['Integration', 'Connect agents to the data, APIs and tools that teams already use.'],
+    ],
+  },
+  {
     role: 'AI Engineer',
     org: 'Futurism Technologies, Pune',
-    when: 'February 2024 to present',
+    when: 'February 2024 to October 2026',
     points: [
-      ['Agentic AI', 'Fine-tune models and build adaptive multi-agent systems that automate work and support decisions in real business use cases.'],
-      ['Leadership', 'Lead and mentor an AI/ML team, oversee how its projects are carried out, and support its technical growth.'],
-      ['Interfaces', 'Build the front ends for multiple proofs of concept in React and Streamlit, and connect them to the AI behind them.'],
-      ['Delivery', 'Work spans healthcare training, retail, ESG, sales, machine maintenance and live transcription.'],
+      ['Agentic AI', 'Fine-tuned models and built adaptive multi-agent systems that automate work and support decisions in real business use cases.'],
+      ['Leadership', 'Led and mentored an AI/ML team, oversaw how its projects were carried out, and supported its technical growth.'],
+      ['Interfaces', 'Built the front ends for multiple proofs of concept in React and Streamlit, and connected them to the AI behind them.'],
+      ['Delivery', 'Work spanned healthcare training, retail, ESG, sales, machine maintenance and live transcription.'],
     ],
   },
   {

@@ -39,6 +39,7 @@ Every later push to `main` redeploys. All asset paths are relative, so nothing n
 | Colours, type, layout | `src/style.css` (dark values in `:root`, light values in `:root[data-theme=light]`) |
 | Project text colours | `accent` in `src/content.js`, one for dark and one for light |
 | Resume | edit the Word file in the local `resume` folder (not in this repository), save it as PDF over `public/Vedant-Balapurkar-Resume.pdf` |
+| Motion graphics (Expertise and current role) | drawings in `src/motion.js`, movement in `src/motion-play.js` |
 | Link preview image | `public/og.jpg` (1200 x 630) |
 | Lens shader and network | `src/gl.js`, `src/formations.js` |
 

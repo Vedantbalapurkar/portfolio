@@ -5,6 +5,7 @@ import * as c from './content.js';
 import { blueprints } from './blueprints.js';
 import { diagrams } from './diagrams.js';
 import { picture } from './focus.js';
+import { skillGraphics, workflowGraphic } from './motion.js';
 
 const icon = (node, cls = '') =>
   `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${node
@@ -66,7 +67,7 @@ const hundred = (full) => `<svg class="hundred" viewBox="0 0 400 100" role="img"
 
 const parts = {
   focus: c.focus.map(([a, b], i) => `<li><span class="raw">${a}</span>${picture(i)}<span class="sr"> become </span><span class="use">${b}</span></li>`).join(''),
-  expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3>${e.proof ? `<p class="proof">${e.proof}</p>` : ''}<p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
+  expertise: c.expertise.map((e, i) => `<li data-group="${i}"><h3>${e.name}</h3>${skillGraphics[i]}${e.proof ? `<p class="proof">${e.proof}</p>` : ''}<p>${e.text}</p>${list(e.tech, 'tech')}</li>`).join(''),
   everyday: list(c.everyday, 'tech'),
   projects: c.projects.map((p) => `
     <article class="project" id="${p.id}" style="--night:${p.accent[0]};--day:${p.accent[1]}">
@@ -114,7 +115,7 @@ const parts = {
   more: c.more.map(([n, t]) => `<li><h4>${n}</h4><p>${t}</p></li>`).join(''),
   timeline: `<div class="years" aria-hidden="true">${[2021, 2022, 2023, 2024, 2025, 2026].map((y) => `<i style="--s:${y}">${y}</i>`).join('')}</div>` +
     c.timeline.map((t) => `<div class="row${t.s > 2024 ? ' left' : ''}${t.main ? ' main' : ''}" style="--s:${t.s};--e:${t.e ?? 'var(--now)'}"><i class="${t.dot ? 'dot' : 'span'}"></i><span>${t.label}</span></div>`).join(''),
-  jobs: c.jobs.map((j) => `<article class="job"><header><h3>${j.role}</h3><p>${j.org}</p><p>${j.when}</p></header><dl>${j.points.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join(''),
+  jobs: c.jobs.map((j) => `<article class="job"><header><h3>${j.role}</h3>${j.org ? `<p>${j.org}</p>` : ''}<p>${j.when}</p>${j.art ? workflowGraphic : ''}</header><dl>${j.points.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></article>`).join(''),
   impact: c.impact.map((m) => {
     const p = c.projects.find((x) => x.id === m.id);
     return `<li style="--night:${p.accent[0]};--day:${p.accent[1]}">
