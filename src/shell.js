@@ -45,6 +45,19 @@ export const mark = (a = $('[aria-current]', menu)) => { menu.classList.toggle('
 menu.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) mark(a); }); menu.addEventListener('pointerleave', () => mark());
 addEventListener('resize', () => mark()); document.fonts.ready.then(() => mark());
 
+/* ---------- a slim scroll bar that floats over the page ---------- */
+if (matchMedia('(scripting: enabled) and (hover: hover) and (pointer: fine)').matches) {
+  const track = Object.assign(document.createElement('div'), { className: 'slider', innerHTML: '<i></i>' }), PAD = 6; track.setAttribute('aria-hidden', 'true'); document.body.append(track);
+  let size, room, far, held = null;
+  const place = () => { track.style.setProperty('--y', `${PAD + (far ? clamp(scrollY / far) : 0) * room}px`); };
+  const measure = () => { const all = root.scrollHeight, view = innerHeight; far = all - view; size = Math.max(44, (view / all) * (view - 2 * PAD)); room = view - 2 * PAD - size; track.hidden = far < 2; track.style.setProperty('--h', `${size}px`); place(); };
+  const to = (y) => { const top = clamp((y - PAD) / room) * far; lenis ? lenis.scrollTo(top, { immediate: true }) : scrollTo({ top, behavior: 'instant' }); };
+  track.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); const at = e.clientY - PAD - clamp(scrollY / far) * room; held = at >= 0 && at <= size ? at : size / 2; track.setPointerCapture(e.pointerId); track.classList.add('held'); to(e.clientY - held); });
+  track.addEventListener('pointermove', (e) => held !== null && to(e.clientY - held));
+  track.addEventListener('lostpointercapture', () => { held = null; track.classList.remove('held'); });
+  addEventListener('scroll', place, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); measure();
+}
+
 /* ---------- the chat helper: its code loads when somebody opens it ---------- */
 const askButton = Object.assign(document.createElement('button'), { className: 'asker', type: 'button', innerHTML: '<i class="orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></i><span>Ask</span>' });
 askButton.setAttribute('aria-label', 'Ask a question about Vedant'); askButton.setAttribute('aria-expanded', 'false'); document.body.append(askButton);

@@ -49,6 +49,24 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .link:hover{background-size:0 1px;background-position:100% calc(100% - 8px)}
 .acts{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
 
+/* scroll bars: a slim thumb and no track */
+:root{--thumb:#ffffff59;--thumb2:#ffffffa6}
+:root[data-theme=light]{--thumb:#0b122247;--thumb2:#0b12228c}
+@media(hover:hover) and (pointer:fine){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}
+  ::-webkit-scrollbar-thumb{border:3px solid #0000;border-radius:99px;background:var(--thumb) padding-box}
+  ::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:var(--thumb2)}
+}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thumb) #0000}}
+/* the page's own bar would still leave a plain strip beside the picture, so shell.js draws one that floats over it */
+@media(scripting:enabled) and (hover:hover) and (pointer:fine){html{scrollbar-width:none}html::-webkit-scrollbar{display:none}}
+.slider{position:fixed;top:0;right:0;bottom:0;z-index:25;width:14px;touch-action:none;transition:opacity .3s}
+.slider[hidden]{display:none}
+.slider i{position:absolute;top:0;right:3px;width:4px;height:var(--h);border-radius:99px;background:var(--thumb);transform:translateY(var(--y));transition:width .2s,background .2s}
+.slider:hover i,.slider.held i{width:6px;background:var(--thumb2)}
+.inside .slider{opacity:0;pointer-events:none}
+
 /* the chat button: a small lens in the corner */
 .asker{position:fixed;right:max(14px,var(--gut) - 62px);bottom:22px;z-index:15;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 20px 6px 6px;border-radius:99px;font-size:18px;font-weight:500;background:var(--menu);box-shadow:inset 0 0 0 1px var(--rim),0 16px 44px -12px var(--drop);transition:translate .3s}
 .asker[hidden]{display:none}

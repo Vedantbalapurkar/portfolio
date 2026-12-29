@@ -14,7 +14,9 @@
 .chat header button:hover{background:var(--mark);color:var(--white)}
 .chat svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-.log{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 22px;display:flex;flex-direction:column;gap:22px;scrollbar-width:thin;scrollbar-color:var(--line2) #0000;mask-image:linear-gradient(#0000,#000 14px,#000 calc(100% - 18px),#0000)}
+.log{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 22px;display:flex;flex-direction:column;gap:22px;mask-image:linear-gradient(#0000,#000 14px,#000 calc(100% - 18px),#0000)}
+.log::-webkit-scrollbar-track{margin-block:14px 18px}
+.log:not(:hover)::-webkit-scrollbar-thumb{background-color:var(--line2)}
 .log:focus-visible{outline-offset:-4px}
 .log>div{flex:none}
 .log .it>*,.log .me,.hello>*{animation:said .5s cubic-bezier(.2,.8,.2,1) backwards}
