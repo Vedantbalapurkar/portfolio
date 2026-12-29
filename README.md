@@ -44,7 +44,7 @@ Every later push to `main` redeploys. All asset paths are relative, so nothing n
 | Link preview image | `public/og.jpg` (1200 x 630) |
 | Learn page (`learn.html`) | words in `src/story.js`, 3D shapes in `src/shapes.js`, layout in `src/learn.css` |
 | Lab page (`lab.html`) | demos in `src/lab.js`, models in `src/lab-worker.js`, anomaly methods in `src/anomaly.js`, layout in `src/lab.css` |
-| Chat helper (every page) | answers in `src/faq.js`, matching in `src/brain.js`, window in `src/chat.js` and `src/chat.css` |
+| Chat helper (every page) | answers in `src/faq.js`, matching in `src/brain.js`, window in `src/chat.js` and `src/chat.css`, moving logo in `src/orb.js` |
 | Lens shader and network | `src/gl.js`, `src/formations.js` |
 
 ## How it adapts

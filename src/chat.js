@@ -3,6 +3,7 @@ import './chat.css';
 import { $, root, still, lenis, isLight } from './shell.js';
 import { answers, label } from './faq.js';
 import { createBrain } from './brain.js';
+import { createOrb } from './orb.js';
 
 const byId = new Map(answers.map((a) => [a.id, a])), brain = createBrain(answers), phone = matchMedia('(max-width: 860px)'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const SURE = [0.44, 0.45], MAYBE = [0.36, 0.3]; // with the model, and with words only
@@ -17,7 +18,7 @@ const box = make('section', 'chat'); box.hidden = true; box.dataset.lenisPrevent
 box.innerHTML = `<header><i class="orb" aria-hidden="true"></i><h2 id="chat-name" tabindex="-1">Ask about Vedant</h2><button class="again" type="button" aria-label="Start a new chat" title="New chat" hidden>${draw('M4 11a8 8 0 1 1 2.3 6.2M4 5v6h6')}</button><button class="shut" type="button" aria-label="Close chat" title="Close">${draw('M6 6l12 12M18 6L6 18')}</button></header>
 <div class="log" role="log" aria-label="Conversation" tabindex="0"></div>
 <form><label class="sr" for="chat-q">Your question</label><input id="chat-q" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ask a question"><button type="submit" aria-label="Send">${draw('M12 19V5M6 11l6-6 6 6')}</button></form>`;
-const log = $('.log', box), form = $('form', box), field = $('input', box), again = $('.again', box), launcher = $('.asker');
+const log = $('.log', box), form = $('form', box), field = $('input', box), again = $('.again', box), launcher = $('.asker'), logo = createOrb($('header .orb', box), { stay: true });
 
 /* ---------- where the visitor is: a page, or a case study on top of it ---------- */
 const study = () => byId.get(box.closest('dialog')?.id.slice(5));
@@ -48,7 +49,7 @@ const bottom = () => { const last = log.lastElementChild, q = last?.previousElem
 const choices = (ids, className = 'pick') => { const row = make('div', className); ids.filter((id) => byId.has(id)).forEach((id) => { const b = make('button'); b.type = 'button'; b.append(make('span', '', label(byId.get(id)))); if (className === 'rows') b.insertAdjacentHTML('beforeend', draw(ARROW)); b.onclick = () => ask(b.textContent, id); row.append(b); }); return row; };
 function welcome() {
   const s = study(), el = make('div', 'hello'), h = make('h3', '', s ? `Questions about ${s.topic}?` : 'What would you like to know?');
-  el.append(make('i', 'orb'), h, choices(starters(), 'rows')); log.replaceChildren(el); log.scrollTop = 0;
+  const big = make('i', 'orb'); big.setAttribute('aria-hidden', 'true'); createOrb(big); el.append(big, h, choices(starters(), 'rows')); log.replaceChildren(el); log.scrollTop = 0;
 }
 const body = (say) => {
   const out = [make('p', '', say.text ?? say)];
@@ -80,10 +81,10 @@ function answer(q, id) {
   return { say: 'I don’t have an answer for that. I only know about Vedant’s work, this site and AI basics.', more: ['help', 'projects', 'contact'] };
 }
 async function ask(q, id) {
-  q = q.trim(); if (!q || busy) return; busy = 1; add({ me: q }); field.value = '';
+  q = q.trim(); if (!q || busy) return; busy = 1; logo.think(true); add({ me: q }); field.value = '';
   const dots = make('div', 'it dots'); dots.innerHTML = '<i></i><i></i><i></i>'; dots.setAttribute('aria-label', 'Looking for an answer'); log.append(dots); bottom();
   if (!id && !brain.ready && loading) await Promise.race([loading, wait(6000)]);
-  await wait(still ? 0 : 420); dots.remove(); if (!memory.log.length) { busy = 0; return; } // a new chat was started meanwhile
+  await wait(still ? 0 : 420); dots.remove(); logo.think(false); if (!memory.log.length) { busy = 0; return; } // a new chat was started meanwhile
   const { sure, go: move, ...m } = answer(q, id), a = byId.get(m.id); if (a) memory.topic = a.topic ?? study()?.topic ?? ''; add(m); busy = 0;
   const to = a?.links[0]?.[1] ?? a?.say.cards?.find(([n]) => q.toLowerCase().includes(n.toLowerCase()))?.[2]; if (move && sure && to && (to === '#theme' || inside(to)) && !to.startsWith('mailto:')) { await wait(700); go(to); }
 }

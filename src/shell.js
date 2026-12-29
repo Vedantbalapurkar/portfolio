@@ -1,6 +1,7 @@
 // What every page shares: the theme switch, smooth scrolling and the floating header.
 import gsap from 'gsap';
 import Lenis from 'lenis';
+import { createOrb } from './orb.js';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const root = document.documentElement;
@@ -59,8 +60,9 @@ if (matchMedia('(scripting: enabled) and (hover: hover) and (pointer: fine)').ma
 }
 
 /* ---------- the chat helper: its code loads when somebody opens it ---------- */
-const askButton = Object.assign(document.createElement('button'), { className: 'asker', type: 'button', innerHTML: '<i class="orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></i><span>Ask</span>' });
+const askButton = Object.assign(document.createElement('button'), { className: 'asker', type: 'button', innerHTML: '<i class="orb" aria-hidden="true"></i><span>Ask</span>' });
 askButton.setAttribute('aria-label', 'Ask a question about Vedant'); askButton.setAttribute('aria-expanded', 'false'); document.body.append(askButton);
+const logo = createOrb($('.orb', askButton)); askButton.addEventListener('pointerenter', logo.nudge); askButton.addEventListener('focus', logo.nudge);
 const chat = (focus) => import('./chat.js').then((m) => m.open(focus)).catch((e) => console.warn('The chat could not open.', e.message));
 askButton.onclick = () => chat(true);
 // a case study covers the page, so the button moves into it, and back out when it closes

@@ -74,11 +74,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .solid~.asker>span,dialog .asker>span{max-width:0;opacity:0}
 .solid~.asker,dialog .asker{gap:0;padding-right:6px}
 .asker:hover{translate:0 -3px}
-.orb{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 24%,#ffffffb0,#fff0 26%),radial-gradient(circle at 74% 78%,#3f9cf0,#2546b8 42%,#141c5c 78%);box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566}
-.asker .orb{animation:beat 5s infinite}
-@keyframes beat{0%,82%,100%{box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566,0 0 0 0 #6fb8ff70}96%{box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566,0 0 0 12px #6fb8ff00}}
-@media(prefers-reduced-motion:reduce){.asker .orb{animation:none}}
-.orb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.orb{position:relative;flex:none;display:block;width:44px;height:44px;border-radius:50%}
+/* light turning inside the glass */
+.orb b{position:absolute;inset:0;overflow:hidden;border-radius:50%;background:#141c5c;box-shadow:0 0 18px -2px #4f9dff8c}
+.orb b::before{content:"";position:absolute;inset:-35%;background:radial-gradient(circle at 68% 66%,#46b4ff,#0000 42%),radial-gradient(circle at 30% 68%,#7a4dff,#0000 40%),radial-gradient(circle at 48% 24%,#1fd0c8b0,#0000 34%),#1c2f9c;animation:turn 7s linear infinite}
+.orb b::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 20%,#ffffffa8,#fff0 26%);box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%}
+/* a comet running round the rim */
+.orb::after{content:"";position:absolute;inset:-4px;border-radius:50%;padding:2px;background:conic-gradient(#0000 55%,#6fb8ff 88%,#fff);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:turn 4s linear infinite}
+[data-theme=light] .orb::after{background:conic-gradient(#0000 55%,#5aa2f5 85%,#2749bd)}
+.orb.busy::after{animation-duration:.9s}
+@keyframes turn{to{rotate:1turn}}
+@media(prefers-reduced-motion:reduce){.orb::after,.orb b::before{animation:none}}
 
 /* bar: a floating capsule of the same glass as the lens. It draws in once the page scrolls. */
 .bar{position:fixed;top:var(--float);left:0;right:0;margin-inline:auto;z-index:20;height:var(--bar);width:calc(100% - 2*var(--gut));display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 7px 0 22px;border-radius:99px}
