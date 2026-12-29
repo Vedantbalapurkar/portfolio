@@ -1,6 +1,6 @@
 // Runs at build time only: turns content.js into static HTML, so the page is
 // complete for search engines and for visitors without JavaScript.
-import { ArrowUpRight, Download, Copy, X, ArrowDown, ArrowRight, Mail, Moon, Sun } from 'lucide';
+import { ArrowUpRight, Camera, Download, Mic, Copy, X, ArrowDown, ArrowRight, Mail, Moon, Sun } from 'lucide';
 import * as c from './content.js';
 import { blueprints } from './blueprints.js';
 import { deep } from './deep.js';
@@ -56,6 +56,25 @@ const status = (id) => `<p class="status${deep[id].status.live ? ' live-now' : '
 // the same node layout, as a compact string the lens can draw
 const lensForm = ({ nodes, edges }) => `flow:${nodes.map(([, x, y, , , kind]) => `${x},${y},${{ ai: 'a', tool: 't', human: 'h' }[kind] ?? 'i'}`).join(';')}|${edges.map((e) => e.slice(0, 2).map((id) => nodes.findIndex((n) => n[0] === id)).join('-')).join(',')}`;
 
+// what the Lab can find: title, words, link
+const passages = [
+  ...c.projects.flatMap((p) => [
+    { t: p.title, x: `${p.line} ${p.overview}`, h: `./#case-${p.id}` },
+    { t: `${p.title}: the problem and the result`, x: `${p.problem} ${p.result}`, h: `./#case-${p.id}` },
+    { t: `${p.title}: how it works`, x: p.stages.map(([n, t]) => `${n}: ${t}`).join(' '), h: `./#case-${p.id}` },
+  ]),
+  ...blueprints.flatMap((b) => [
+    { t: `${b.title} (design)`, x: `${b.line} ${b.overview} ${b.problem}`, h: `./#case-${b.id}` },
+    { t: `${b.title} (design): kept safe`, x: `${b.safe.join('. ')}.`, h: `./#case-${b.id}` },
+  ]),
+  ...c.expertise.map((e) => ({ t: e.name, x: `${e.proof ? `${e.proof} ` : ''}${e.text} Tools: ${e.tech.join(', ')}.`, h: './#expertise' })),
+  ...c.more.map(([t, x]) => ({ t, x, h: './#work' })),
+  ...c.jobs.map((j) => ({ t: j.org ? `${j.role}, ${j.org}` : j.role, x: `${j.when}. ${j.points.map((p) => p[1]).join(' ')}`, h: './#journey' })),
+  { t: 'Education', x: `B.Tech in Artificial Intelligence and Machine Learning. Courses: ${c.courses.join(', ')}.`, h: './#education' },
+  { t: 'Certifications', x: `${c.certs.map(([n, by, when]) => `${n}, ${by}, ${when}`).join('. ')}.`, h: './#education' },
+  { t: 'Programming languages and everyday tools', x: `${c.everyday.join(', ')}.`, h: './#expertise' },
+  { t: 'Contact', x: 'Hire me or get in touch by email, on LinkedIn or on GitHub.', h: './#contact' },
+];
 // pieces of the Learn page
 const step = (shape, html, id) => `<article class="step"${id ? ` id="${id}"` : ''} data-shape="${shape}"><div class="in">${html}</div></article>`;
 const idea1 = (label, text) => `<details class="idea" open><summary>${label}</summary><p>${text}</p></details>`;
@@ -151,6 +170,8 @@ const parts = {
   also: c.alsoMeasured.map(([n, t, by]) => `<li><b class="num">${n}</b><p>${t}</p><small>${by}</small></li>`).join(''),
   certs: c.certs.map(([n, o, d]) => `<li><h4>${n}</h4><p>${o}</p><p>${d}</p></li>`).join(''),
   courses: c.courses.join(', '),
+  // the Lab page
+  passages: JSON.stringify(passages).replaceAll('<', '\\u003c'), iMic: icon(Mic), iCam: icon(Camera),
   // the Learn page
   history: history.map(([y, shape, h, text, idea, today]) => step(shape, `<p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p>${idea1('How it worked', idea)}<p class="still"><b>${y === 'Now' ? 'My part' : shape === 'protein' ? 'Since then' : 'Today'}</b> ${today}</p>`, `y${y.toLowerCase()}`)).join(''),
   years: history.map(([y]) => `<a href="#y${y.toLowerCase()}">${y}</a>`).join(''),

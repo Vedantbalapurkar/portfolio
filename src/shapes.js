@@ -299,6 +299,54 @@ const draw = {
       [2, () => { const [a, b] = stroke(), p = onLine(a, b, 0.045); return [p[0], p[1], (rnd() - 0.5) * 0.1, 1]; }],
     ];
   },
+  /* ---------- the Lab page ---------- */
+  // a flask with something bubbling in it
+  flask() {
+    const wall = [[0.2, 0.8], [0.15, 0.74], [0.15, 0.24], [0.6, -0.56], [0.58, -0.66], [0.48, -0.7]], next = by(wall.slice(1).map((b, i) => [wall[i], b]), ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) * (a[0] + b[0] + 0.1)), wide = (y) => (y > 0.24 ? 0.15 : 0.15 + ((0.24 - y) / 0.8) * 0.45) * 0.93;
+    const ring = (r, y, h) => { const q = rnd() * TAU; return [Math.cos(q) * r, y, Math.sin(q) * r, h]; }, bubbles = Array.from({ length: 17 }, (_, i) => { const y = -0.56 + (i / 16) * 1.3, r = wide(y) * 0.6 * Math.sqrt(rnd()), q = rnd() * TAU; return [[Math.cos(q) * r, y, Math.sin(q) * r], 0.022 + rnd() * 0.034]; });
+    return [
+      [3.6, () => { const [a, b] = next(), t = rnd(); return ring(mix(a[0], b[0], t), mix(a[1], b[1], t), 0.1); }],
+      [1.5, () => { const [r, y] = pick([wall[0], wall[1], wall[3], wall[5]]); return ring(r, y, 0.6); }],
+      [3, () => { const y = mix(-0.66, -0.16, rnd() ** 1.3), r = Math.min(0.55, wide(y)) * Math.sqrt(rnd()), q = rnd() * TAU; return [Math.cos(q) * r, y, Math.sin(q) * r, 0.05]; }],
+      [0.9, () => ring(wide(-0.16) * Math.sqrt(0.55 + rnd() * 0.45), -0.16, 0.7)],
+      [1.8, () => { const [p, r] = pick(bubbles); return [...onBall(p, r), 0.85]; }],
+    ];
+  },
+  // a studio microphone
+  voice() {
+    const body = () => { const r = 0.25, h = 0.27, t = rnd() * (2 * h + 2 * r), q = rnd() * TAU, y = t - h - r, k = Math.abs(y) > h ? Math.sqrt(Math.max(0, r * r - (Math.abs(y) - h) ** 2)) : r; return [Math.cos(q) * k, y + 0.27, Math.sin(q) * k]; };
+    return [
+      [4.4, () => { const p = body(), g = Math.round(p[1] / 0.055) * 0.055; return p[1] > 0.12 ? [p[0], g, p[2], 0.3] : [...p, 0.05]; }],
+      [0.9, () => { const q = rnd() * TAU; return [Math.cos(q) * 0.258, pick([0.1, 0.125]), Math.sin(q) * 0.258, 0.9]; }],
+      [1.6, () => { const a = Math.PI + rnd() * Math.PI, u = rnd() * TAU, r = 0.4 + Math.cos(u) * 0.018; return [Math.cos(a) * r, Math.sin(a) * r + 0.1, Math.sin(u) * 0.018, 0.5]; }],
+      [0.7, () => { const q = rnd() * TAU; return [Math.cos(q) * 0.025, mix(-0.66, -0.3, rnd()), Math.sin(q) * 0.025, 0.4]; }],
+      [1.1, () => { const q = rnd() * TAU, r = rnd() < 0.5 ? 0.27 : 0.27 * Math.sqrt(rnd()); return [Math.cos(q) * r, -0.67, Math.sin(q) * r, 0.35]; }],
+      [2, () => { const k = pick([0.56, 0.7, 0.84]), a = (rnd() - 0.5) * 0.95, s = pick([-1, 1]); return [s * Math.cos(a) * k, Math.sin(a) * k + 0.24, 0, k < 0.6 ? 0.9 : 0.35]; }],
+    ];
+  },
+  // a viewfinder closing in on an object
+  frame() {
+    const corner = () => { const sx = pick([-1, 1]), sy = pick([-1, 1]), t = rnd() * 0.22, w = (rnd() - 0.5) * 0.022; return rnd() < 0.5 ? [sx * (0.66 - t), sy * 0.52 + w, 0.3] : [sx * 0.66 + w, sy * (0.52 - t), 0.3]; };
+    return [
+      [2.6, () => [...corner(), 0.95]],
+      [2.2, () => { const q = rnd() * TAU, t = rnd(); return [Math.cos(q) * mix(0.2, 0.25, t) - 0.04, mix(-0.32, 0.26, t), Math.sin(q) * mix(0.2, 0.25, t), 0.1]; }],
+      [1.3, () => { const q = rnd() * TAU, e = pick([[0.25, 0.26], [0.2, -0.32], [0.225, 0]]); return [Math.cos(q) * e[0] - 0.04, e[1], Math.sin(q) * e[0], 0.6]; }],
+      [1.3, () => { const a = -Math.PI / 2 + rnd() * Math.PI, u = rnd() * TAU, r = 0.15 + Math.cos(u) * 0.022; return [0.19 + Math.cos(a) * r, Math.sin(a) * r - 0.02, Math.sin(u) * 0.022, 0.5]; }],
+      [0.8, () => { const k = pick([-0.09, 0, 0.09]), t = rnd(); return [k - 0.04 + Math.sin(t * 9) * 0.025, 0.34 + t * 0.2, 0, 0.3 * (1 - t)]; }],
+      [0.9, () => [(rnd() - 0.5) * 1.22, 0.1 + (rnd() - 0.5) * 0.012, 0.3, 0.7]],
+    ];
+  },
+  // two normal groups, and the readings that belong to neither
+  odd() {
+    const far = [[0.55, 0.52, 0.1], [-0.62, -0.42, 0.15], [0.05, -0.7, -0.1]], blob = (c, s) => { const p = onBall([0, 0, 0], 0.3 * Math.cbrt(rnd())); return c.map((v, i) => v + p[i] * s[i]); };
+    const a = Array.from({ length: 60 }, () => blob([-0.34, 0.26, 0], [1, 0.85, 1])), b = Array.from({ length: 60 }, () => blob([0.32, -0.16, 0], [1.15, 0.9, 1]));
+    return [
+      [5.4, () => [...onBall(pick(rnd() < 0.5 ? a : b), 0.02), 0.12]],
+      [1.7, () => [...onBall(pick(far), 0.05), 1]],
+      [1.7, () => { const c = pick(far), q = rnd() * TAU; return [c[0] + Math.cos(q) * 0.13, c[1] + Math.sin(q) * 0.13, c[2], 0.8]; }],
+      [1.2, () => { const [c, r] = pick([[[-0.34, 0.26, 0], 0.36], [[0.32, -0.16, 0], 0.4]]), q = Math.floor(rnd() * 26) / 26 * TAU + rnd() * 0.12; return [c[0] + Math.cos(q) * r, c[1] + Math.sin(q) * r * 0.86, 0, 0.1]; }],
+    ];
+  },
   // a ribbon with no end
   endless: () => [[9, () => { const a = rnd() * TAU, w = pick([-1, 1, rnd() * 2 - 1]) * 0.15, k = 1 / (1 + Math.sin(a) ** 2), x = 0.84 * Math.cos(a) * k, y = 0.92 * Math.sin(a) * Math.cos(a) * k, q = a * 1.5; return [x, y + Math.cos(q) * w, Math.sin(a) * 0.3 + Math.sin(q) * w, Math.abs(w) > 0.149 ? 0.4 : 0]; }]],
 };

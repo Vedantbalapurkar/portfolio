@@ -44,3 +44,13 @@ matchMedia('(min-width: 861px)').addEventListener('change', () => setMenu(false)
 export const mark = (a = $('[aria-current]', menu)) => { menu.classList.toggle('marked', !!a); if (a) { menu.style.setProperty('--x', `${a.offsetLeft}px`); menu.style.setProperty('--w', `${a.offsetWidth}px`); } };
 menu.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) mark(a); }); menu.addEventListener('pointerleave', () => mark());
 addEventListener('resize', () => mark()); document.fonts.ready.then(() => mark());
+
+/* ---------- the chat helper: its code loads when somebody opens it ---------- */
+const askButton = Object.assign(document.createElement('button'), { className: 'asker', type: 'button', innerHTML: '<i class="orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></i><span>Ask</span>' });
+askButton.setAttribute('aria-label', 'Ask a question about Vedant'); askButton.setAttribute('aria-expanded', 'false'); document.body.append(askButton);
+const chat = (focus) => import('./chat.js').then((m) => m.open(focus)).catch((e) => console.warn('The chat could not open.', e.message));
+askButton.onclick = () => chat(true);
+// a case study covers the page, so the button moves into it, and back out when it closes
+const follow = new MutationObserver(() => { const to = $('dialog[open]') ?? document.body; if (askButton.parentNode !== to) { to.append(askButton); dispatchEvent(new Event('askmoved')); } });
+$$('dialog').forEach((d) => follow.observe(d, { attributeFilter: ['open'] }));
+try { if (innerWidth > 860 && JSON.parse(sessionStorage.getItem('ask'))?.open) chat(false); } catch { /* nothing kept from another page */ }

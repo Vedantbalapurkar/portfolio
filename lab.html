@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab: AI you can try in your browser | Vedant Balapurkar</title>
+<meta name="author" content="Vedant Balapurkar">
+<meta name="copyright" content="© {{year}} Vedant Balapurkar. All rights reserved.">
+<meta name="description" content="Four working AI demos by Vedant Balapurkar: search by meaning, live speech to text, object detection and anomaly detection. They all run in your browser.">
+<meta name="theme-color" content="#07080c">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI you can try in your browser">
+<meta property="og:description" content="Search by meaning, live speech to text, object detection and anomaly detection. Nothing to install.">
+<meta property="og:url" content="%SITE%lab.html">
+<meta property="og:image" content="%SITE%og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/src/fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/lab.css">
+</head>
+<body class="lab">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="logo" href="./" aria-label="Vedant Balapurkar, home page"><span>VEDANT</span><em>B<span class="long">ALAPURKAR</span></em></a>
+  <nav id="menu" aria-label="Main">
+    <a href="./#about">About</a><a href="./#work">Work</a><a href="./#expertise">Expertise</a><a href="./#journey">Journey</a><a href="./learn.html">Learn</a><a href="./lab.html" aria-current="page">Lab</a><a href="./#contact">Contact</a>
+  </nav>
+  <div class="tools">
+    <button class="mode" id="mode" type="button" aria-label="Switch to light theme">{{iSun}}{{iMoon}}</button>
+    <a class="notch" href="{{resume}}" download>Resume {{iDl}}</a>
+    <button class="notch burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="intro" id="top">
+  <h1 class="huge" data-glass><span class="ln">Don’t read.</span> <span class="ln">Try it</span> <span class="ln">yourself</span></h1>
+  <div class="stage" data-shape="flask"></div>
+  <div class="lede" data-shade>
+    <p class="lead">Four working AI demos that run inside your browser. What you type, say or show stays on your device.</p>
+    <p class="acts"><a class="btn" href="#ask">Ask a question</a><a class="link" href="#listen">Speak</a><a class="link" href="#see">Show something</a><a class="link" href="#spot">Spot the fault</a></p>
+  </div>
+</section>
+
+<noscript><p class="pad">The demos need JavaScript. The rest of the site works without it.</p></noscript>
+
+<section class="bench" id="ask" aria-labelledby="h-ask">
+  <div class="text">
+    <h2 id="h-ask">Ask my portfolio</h2>
+    <p>Type a question about my work. One search looks for your exact words, the other looks for what you mean.</p>
+    <p class="why">This is the first half of RAG. It finds the source and writes nothing, so it can’t make anything up. In a full system, a language model then writes the answer from these pages. <a class="link" href="./#case-service">See it in a design: Customer service agents</a></p>
+    <div class="stage" data-shape="galaxy"></div>
+  </div>
+  <div class="panel">
+    <form role="search"><label class="sr" for="q">Your question</label><input id="q" type="text" maxlength="160" autocomplete="off" placeholder="What would you like to know?"><button class="btn" type="submit">Search</button></form>
+    <div class="try" role="group" aria-label="Example questions"><button type="button">Any work with hospitals?</button><button type="button">Will it notice when equipment is about to fail?</button><button type="button">Any experience teaching engineers?</button></div>
+    <div class="results" hidden>
+      <section><h3>By meaning</h3><button class="btn get" type="button">Load this search (30 MB)</button><p class="say" role="status"></p><ol id="by-meaning"></ol></section>
+      <section><h3>By exact words</h3><ol id="by-words"></ol></section>
+    </div>
+  </div>
+</section>
+
+<section class="bench" id="listen" aria-labelledby="h-listen">
+  <div class="text">
+    <h2 id="h-listen">Talk to it</h2>
+    <p>Press the button and speak for up to 30 seconds. The words appear while you talk.</p>
+    <p class="why">This is Whisper Tiny, small enough for a phone, so expect a few mistakes. My live transcriber uses its big brother, Whisper Large v3, on the company’s own servers. <a class="link" href="./#case-transcriber">Where I used it: Live transcriber</a></p>
+    <div class="stage" data-shape="voice"></div>
+  </div>
+  <div class="panel">
+    <div class="controls"><button class="btn go" type="button">{{iMic}}<span>Start talking</span></button><label class="link pickfile"><input class="sr" type="file" accept="audio/*,video/mp4,video/webm">Use a recording</label></div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <p class="out" aria-live="polite" data-empty="Your words will appear here."></p>
+    <p class="say" role="status"></p>
+    <div class="options"><label>I’m speaking <select><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option></select></label><label class="check"><input type="checkbox"> Translate to English</label></div>
+    <p class="size">Downloads about 47 MB the first time.</p>
+  </div>
+</section>
+
+<section class="bench" id="see" aria-labelledby="h-see">
+  <div class="text">
+    <h2 id="h-see">Show it something</h2>
+    <p>Point your camera at a desk, a street or a pet, or pick a photo. It draws a box around everything it knows.</p>
+    <p class="why">This model knows 80 everyday things. For surgery I fine-tuned a detector on medical instruments, and it reached 80% accuracy. <a class="link" href="./#case-instruments">Where I used it: Surgical instrument detection</a></p>
+    <div class="stage" data-shape="frame"></div>
+  </div>
+  <div class="panel">
+    <div class="controls"><button class="btn go" type="button">{{iCam}}<span>Start the camera</span></button><label class="link pickfile"><input class="sr" type="file" accept="image/*">Use a photo</label></div>
+    <div class="view"><video playsinline muted aria-label="Camera picture"></video><canvas aria-hidden="true"></canvas><p>The picture will appear here.</p></div>
+    <ul class="found" aria-live="polite" aria-label="What it found"></ul>
+    <p class="say" role="status"></p>
+    <div class="options"><label class="slide">Show a box when at least <input type="range" min="50" max="95" value="70" step="5"><output>70%</output> sure</label></div>
+    <p class="size">Downloads about 16 MB the first time. The camera stops when you scroll away. <span class="speed"></span></p>
+  </div>
+</section>
+
+<section class="bench" id="spot" aria-labelledby="h-spot">
+  <div class="text">
+    <h2 id="h-spot">Spot the fault</h2>
+    <p>Each dot is one reading from an imaginary machine. Click anywhere to add a reading, and see if it gets flagged.</p>
+    <p class="why">Nobody told it what a fault looks like. It learns what normal is, and points at the rest. These are the same two methods I used to cut manual machine monitoring by 50%. <a class="link" href="./#case-anomaly">Where I used it: Machine anomaly detection</a></p>
+    <div class="stage" data-shape="odd"></div>
+  </div>
+  <div class="panel">
+    <fieldset class="ways"><legend class="sr">Method</legend><label><input type="radio" name="way" value="forest" checked><span>Isolation Forest</span></label><label><input type="radio" name="way" value="groups"><span>DBSCAN</span></label></fieldset>
+    <div class="plot"><canvas role="img" aria-label="Chart of machine readings, temperature against vibration. The number flagged is given below."></canvas><span class="ax">Temperature</span><span class="ay">Vibration</span></div>
+    <p class="count" role="status"></p>
+    <div data-way="forest"><p class="tip">The warmer the background, the more unusual a reading would be there.</p><div class="options"><label class="slide">Flag the oddest <input id="share" type="range" min="1" max="20" value="5"><output>5%</output></label></div></div>
+    <div data-way="groups" hidden><p class="tip">Readings with enough close neighbours form a group. Whoever is left out is odd.</p><div class="options"><label class="slide">How close is close <input id="eps" type="range" min="2" max="16" value="7"><output>7%</output></label><label class="slide">Neighbours needed <input id="min" type="range" min="2" max="14" value="5"><output>5</output></label></div></div>
+    <div class="controls"><button class="btn odd" type="button">Add an odd reading</button><button class="link new" type="button">New readings</button></div>
+  </div>
+</section>
+
+<section class="outro" aria-labelledby="h-next">
+  <div class="text" data-shade>
+    <h2 id="h-next">A demo is the easy part</h2>
+    <p class="lead">The real work is making it accurate, safe and fast enough for the people who depend on it. The case studies show how I do that.</p>
+    <p class="acts"><a class="btn" href="./#work">See my work</a><a class="link" href="./#contact">Get in touch</a></p>
+  </div>
+  <div class="stage" data-shape="core"></div>
+  <p class="credit">The models are open: <a href="https://huggingface.co/Xenova/all-MiniLM-L6-v2" target="_blank" rel="noopener">MiniLM</a>, <a href="https://huggingface.co/onnx-community/whisper-tiny" target="_blank" rel="noopener">Whisper Tiny</a> and <a href="https://huggingface.co/Xenova/yolos-tiny" target="_blank" rel="noopener">YOLOS Tiny</a>, run with <a href="https://github.com/huggingface/transformers.js" target="_blank" rel="noopener">Transformers.js</a>. They download from Hugging Face and jsDelivr when you start a demo, and your browser keeps them for next time.</p>
+  <footer><p>© {{year}} Vedant Balapurkar. <span>All rights reserved.</span></p><a href="#top">Back to top</a></footer>
+</section>
+</main>
+<script type="application/json" id="passages">{{passages}}</script>
+<script type="module" src="/src/lab.js"></script>
+</body>
+</html>

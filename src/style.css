@@ -49,9 +49,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .link:hover{background-size:0 1px;background-position:100% calc(100% - 8px)}
 .acts{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
 
+/* the chat button: a small lens in the corner */
+.asker{position:fixed;right:max(14px,var(--gut) - 62px);bottom:22px;z-index:15;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 20px 6px 6px;border-radius:99px;font-size:18px;font-weight:500;background:var(--menu);box-shadow:inset 0 0 0 1px var(--rim),0 16px 44px -12px var(--drop);transition:translate .3s}
+.asker[hidden]{display:none}
+.asker>span{max-width:3em;overflow:hidden;transition:max-width .4s,opacity .3s}
+.solid~.asker>span,dialog .asker>span{max-width:0;opacity:0}
+.solid~.asker,dialog .asker{gap:0;padding-right:6px}
+.asker:hover{translate:0 -3px}
+.orb{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 24%,#ffffffb0,#fff0 26%),radial-gradient(circle at 74% 78%,#3f9cf0,#2546b8 42%,#141c5c 78%);box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566}
+.asker .orb{animation:beat 5s infinite}
+@keyframes beat{0%,82%,100%{box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566,0 0 0 0 #6fb8ff70}96%{box-shadow:inset 0 0 0 1px #ffffff5e,inset 0 -6px 14px #7fd6f566,0 0 0 12px #6fb8ff00}}
+@media(prefers-reduced-motion:reduce){.asker .orb{animation:none}}
+.orb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+
 /* bar: a floating capsule of the same glass as the lens. It draws in once the page scrolls. */
 .bar{position:fixed;top:var(--float);left:0;right:0;margin-inline:auto;z-index:20;height:var(--bar);width:calc(100% - 2*var(--gut));display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 7px 0 22px;border-radius:99px}
-.bar.solid{width:min(100% - 2*var(--gut),880px)}
+.bar.solid{width:min(100% - 2*var(--gut),980px)}
 .bar::before,.topbar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:var(--pill);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 0 var(--rim2),0 14px 40px -12px var(--drop);transition:background .4s}
 .bar.solid::before{background:var(--pill2)}
 .logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-size:22px;font-weight:300;line-height:1;white-space:nowrap}
@@ -73,7 +86,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .notch:hover{background:var(--hover)}
 .burger{display:none}
 @media(min-width:1160px){.bar{display:grid;grid-template-columns:1fr auto 1fr}.logo{justify-self:start}.tools{justify-self:end}}
-@media(min-width:861px) and (max-width:1060px){.logo .long{max-width:0}.bar{padding-left:16px}.logo{font-size:18px;gap:6px}.logo em{padding:0 8px}.bar nav a{padding-inline:10px}.notch{padding:0 14px}}
+@media(min-width:861px) and (max-width:1259px){.logo .long{max-width:0}}
+@media(min-width:861px) and (max-width:1000px){.bar{padding-left:16px}.logo{font-size:18px;gap:6px}.logo em{padding:0 8px}.bar nav a{padding-inline:10px}.notch{padding:0 14px}}
 
 /* hero */
 .hero{position:relative;height:100svh;min-height:620px}
@@ -84,7 +98,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .proof li{font-size:15px;line-height:1.35}
 .proof b{display:block;font-size:clamp(26px,2.3vw,36px);font-weight:300;line-height:1.15}
 .hero .acts{position:absolute;left:var(--gut);bottom:34px}
-.down{position:absolute;right:var(--gut);bottom:34px;width:44px;height:44px;display:grid;place-content:center;font-size:26px;color:var(--sky)}
+.down{position:absolute;left:calc(50% - 22px);bottom:34px;width:44px;height:44px;display:grid;place-content:center;font-size:26px;color:var(--sky)}
 .stage{pointer-events:none}
 
 /* about */
@@ -253,7 +267,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .mail a:hover{color:var(--hover)}
 .mail button{flex:none;min-width:44px;height:44px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px}
 .mail button span{font-size:16px;font-weight:400}
-footer{margin-top:auto;padding:44px 0 26px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 20px;position:relative}
+footer{margin-top:auto;padding:44px 34px 34px 0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 20px;position:relative}
 footer a{padding:4px 0;white-space:nowrap}
 footer span{white-space:nowrap}
 
@@ -403,6 +417,10 @@ dialog.case:not(.scrolled) .topbar::before{opacity:0}
   .proof{gap:0 14px;margin-top:12px}.proof li{font-size:14px}.proof b{font-size:24px}
   .hero .acts{bottom:26px}
   .down{display:none}
+  .asker{padding:6px;right:14px;bottom:14px}.asker>span{display:none}
+  body:has(.rail) .asker{bottom:84px}
+  .case-in{padding-bottom:110px}
+  footer{padding:44px 76px 26px 0}
   .about,.expertise,.edu,.job,.more ul,.designs{grid-template-columns:minmax(0,1fr)}
   .about .stagebox,.about .say{grid-area:auto}
   .about .stage{width:min(72vw,42svh);margin-bottom:36px}

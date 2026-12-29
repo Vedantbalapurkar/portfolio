@@ -9,7 +9,7 @@ const site = process.env.SITE_URL || (owner ? (repo.toLowerCase() === `${owner.t
 
 export default defineConfig({
   base: './', // relative paths: works for user sites and project sites alike
-  build: { target: 'es2022', chunkSizeWarningLimit: 700, rolldownOptions: { input: ['index.html', 'learn.html'] } },
+  build: { target: 'es2022', chunkSizeWarningLimit: 700, rolldownOptions: { input: ['index.html', 'learn.html', 'lab.html'] } },
   plugins: [
     {
       name: 'static-content',
