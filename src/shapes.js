@@ -157,6 +157,148 @@ const draw = {
     const lift = cubes.findIndex((c) => c[0] > 0 && c[1] > 0 && c[2] > 0); cubes[lift] = [0.44, 0.46, 0.44];
     return [[9, () => { const i = Math.floor(rnd() * 27); return [...onBox(cubes[i], 0.27, 0.27, 0.27, 0.9), i === lift ? 1 : [4, 13, 22, 10].includes(i) ? 0.45 : 0]; }]];
   },
+  // an old terminal: a line of text, an answer, a blinking cursor
+  teletype() {
+    const rows = [[0.62, 0.36], [0.34, 0.24], [0.7, 0.12], [0.5, 0]];
+    return [
+      [2.6, () => [...onBox([0, 0.2, 0], 1.16, 0.84, 0.5, 0.85), 0.05]],
+      [1.6, () => [...onBox([0, 0.2, 0.25], 0.98, 0.66, 0.01, 1), 0.3]],
+      [2.4, () => { const [w, y] = pick(rows), k = Math.floor(rnd() * 11); return [-0.4 + ((k + rnd() * 0.62) / 11) * w * 1.15, y + 0.06 + (rnd() - 0.5) * 0.045, 0.26, y > 0.3 || y === 0.12 ? 0.35 : 0.9]; }],
+      [0.3, () => [0.24 + rnd() * 0.05, 0.06 + (rnd() - 0.5) * 0.08, 0.26, 1]],
+      [1, () => [...onBox([0, -0.46, 0.3], 1, 0.07, 0.4, 0.9), 0.1]],
+      [2, () => { const i = Math.floor(rnd() * 12), j = Math.floor(rnd() * 4); return [(i - 5.5) * 0.077 + (rnd() - 0.5) * 0.05, -0.42, 0.3 + (j - 1.5) * 0.085 + (rnd() - 0.5) * 0.05, 0.35]; }],
+    ];
+  },
+  // rules as a tree of yes and no, with one path taken
+  tree() {
+    const at = (l, i) => [(i - (2 ** l - 1) / 2) * (1.5 / 2 ** l), 0.62 - l * 0.42, l % 2 ? 0.08 : -0.04], path = [0, 1, 2, 5], nodes = [], wires = [];
+    for (let l = 0; l < 4; l++) for (let i = 0; i < 2 ** l; i++) { nodes.push([at(l, i), path[l] === i]); if (l) wires.push([at(l - 1, i >> 1), at(l, i), path[l] === i]); }
+    return [
+      [3, () => { const [a, b] = pick(wires); return [...onLine(a, b, 0.006), 0]; }],
+      [1.4, () => { const [a, b] = pick(wires.filter((w) => w[2])); return [...onLine(a, b, 0.014), 1]; }],
+      [5, () => { const [c, on] = pick(nodes); return [...onBox(c, 0.13, 0.11, 0.11, 0.85), on ? 0.9 : 0.15]; }],
+    ];
+  },
+  // king - man + woman = queen: two equal steps in a space of words
+  words() {
+    const man = [-0.42, -0.36, 0.1], king = [-0.24, 0.42, -0.08], step = [0.62, -0.06, 0.06], add = (a, b) => a.map((x, i) => x + b[i]), woman = add(man, step), queen = add(king, step);
+    const near = [man, king, woman, queen].flatMap((c) => Array.from({ length: 7 }, () => c.map((x) => x + (rnd() - 0.5) * 0.42))), stray = Array.from({ length: 46 }, () => onBall([0, 0, 0], 0.5 + rnd() * 0.36));
+    const tip = (a, b) => { const t = rnd() * 0.13, d = b.map((x, i) => x - a[i]), l = Math.hypot(...d), s = pick([-1, 1]) * t * 0.5; return [b[0] - (d[0] / l) * (t + 0.09) - (d[1] / l) * s, b[1] - (d[1] / l) * (t + 0.09) + (d[0] / l) * s, b[2]]; };
+    return [
+      [2.6, () => { const c = pick([man, king, woman, queen]); return [...onBall(c, 0.075), c === queen ? 1 : 0.5]; }],
+      [1.8, () => { const [a, b] = pick([[man, king], [woman, queen]]); return [...(rnd() < 0.75 ? onLine(a, b, 0.008) : tip(a, b)), 0.9]; }],
+      [1, () => { const [a, b] = pick([[man, woman], [king, queen]]), t = (Math.floor(rnd() * 12) + rnd() * 0.5) / 12; return [...a.map((x, i) => mix(x, b[i], t)), 0.3]; }],
+      [2, () => [...onBall(pick(near), 0.02), 0.2]],
+      [2, () => [...onBall(pick(stray), 0.016), 0]],
+    ];
+  },
+  book() {
+    const page = (side, u, v, h = 0) => turn([side * u * 0.78, 0.24 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.86) - 0.12 + h, v * 0.98], 0.72);
+    return [
+      [3, () => { const s = pick([-1, 1]), t = rnd(), e = rnd(); return [...(e < 0.4 ? page(s, t, pick([-0.5, 0.5])) : e < 0.8 ? page(s, 1, t - 0.5) : page(s, 0, t - 0.5)), 0.45]; }],
+      [1.2, () => { const s = pick([-1, 1]), k = 1 + Math.floor(rnd() * 3); return [...page(s, rnd() < 0.5 ? 1 : rnd(), 0.5, -k * 0.022), 0.1]; }],
+      [4, () => { const s = pick([-1, 1]), r = Math.floor(rnd() * 9), end = r === 8 ? 0.5 : 0.88, w = Math.floor(rnd() * 8); return [...page(s, 0.13 + ((w + rnd() * 0.72) / 8) * (end - 0.13), (r - 4) * 0.096), s > 0 && r === 4 && w > 3 ? 1 : 0.12]; }],
+      [1, () => { const y = rnd(), a = rnd() * TAU; return [Math.cos(a) * 0.3 * (0.4 + y), 0.1 + y * 0.66, Math.sin(a) * 0.2 * (0.4 + y), rnd() < 0.3 ? 0.9 : 0.1]; }],
+    ];
+  },
+  // a folded chain: one spiral and three flat strands
+  protein() {
+    const coil = (t, w) => { const a = t * TAU * 4.5; return turn([Math.cos(a) * 0.23, (t - 0.5) * 1.25 + w * 0.12, Math.sin(a) * 0.23], 0.1, 0.35).map((v, i) => v + [-0.34, 0.04, 0][i]); };
+    const strand = (k, t, w) => { const wide = t > 0.8 ? (1 - t) * 0.85 : 0.075, up = k % 2 ? -1 : 1; return turn([0.18 + k * 0.23 + w * wide, up * (t - 0.5) * 1.05, Math.sin(t * 9) * 0.05 + k * 0.05], 0, -0.12); };
+    const ends = [[coil(1, 0), strand(0, 0, 0)], [strand(0, 1, 0), strand(1, 0, 0)], [strand(1, 1, 0), strand(2, 0, 0)]];
+    const loop = ([a, b]) => { const t = rnd(), s = Math.sin(t * Math.PI) * 0.17 * Math.sign(a[1]); return [...a.map((x, i) => mix(x, b[i], t) + (i === 1 ? s : 0) + (rnd() - 0.5) * 0.012), 0.5]; };
+    return [
+      [4.4, () => { const e = rnd() < 0.55; return [...coil(rnd(), e ? pick([-1, 1]) : rnd() * 2 - 1), e ? 0.6 : 0]; }],
+      [3.8, () => { const e = rnd() < 0.6; return [...strand(Math.floor(rnd() * 3), rnd(), e ? pick([-1, 1]) : rnd() * 2 - 1), e ? 0.45 : 0]; }],
+      [1.2, () => loop(pick(ends))],
+    ];
+  },
+  // step by step to the answer at the top
+  stairs() {
+    const n = 7, w = 0.19, h = 0.145, x = (i) => (i - (n - 1) / 2) * w - 0.04, top = (i) => -0.6 + (i + 1) * h;
+    return [
+      [4.6, () => { const i = Math.floor(rnd() * n), z = pick([-0.27, 0.27]), t = rnd(), k = rnd(); return [...(k < 0.4 ? [x(i) + (t - 0.5) * w, top(i), z] : k < 0.62 ? [x(i) + pick([-0.5, 0.5]) * w, top(i), (t - 0.5) * 0.54] : k < 0.82 ? [x(i) - w / 2, top(i) - t * h, z] : [x(i) - w / 2, top(i) - h, (t - 0.5) * 0.54]), 0.2 + (i / n) * 0.4]; }],
+      [2.6, () => { const i = Math.floor(rnd() * n), s = rnd() < 0.5; return s ? [x(i) + (rnd() - 0.5) * w, top(i), (rnd() - 0.5) * 0.54, 0] : [x(i) + (rnd() - 0.5) * w, mix(-0.6, top(i), rnd()), pick([-0.27, 0.27]), 0]; }],
+      [0.9, () => { const t = rnd(), k = rnd(); return k < 0.6 ? [(t - 0.5) * n * w - 0.04, -0.6, pick([-0.27, 0.27]), 0.2] : [x(n - 1) + w / 2, mix(-0.6, top(n - 1), t), pick([-0.27, 0.27]), 0.3]; }],
+      // a thought climbing up, one step at a time
+      [1.5, () => { const t = rnd(), i = Math.min(n - 1, Math.floor(t * n)), u = t * n - i; return [x(i) + (u - 0.5) * w, top(i) + 0.05 + Math.sin(u * Math.PI) * 0.13, 0, 0.8]; }],
+      [1.3, () => [...onBall([x(n - 1) + 0.01, top(n - 1) + 0.17, 0], 0.1), 1]],
+    ];
+  },
+  // a sentence cut into pieces, each with its number underneath
+  tokens() {
+    const rows = [[0.46, [3, 1.4, 5]], [0, [2.4, 4.4, 4]], [-0.46, [2.2, 3.8, 1.2]]].flatMap(([y, w]) => { const gap = 0.07, k = (1.42 - gap * 2) / 12.4, full = w.reduce((a, b) => a + b) * k + gap * 2; let x = -full / 2; return w.map((q) => { const c = [x + (q * k) / 2, y, 0]; x += q * k + gap; return [c, q * k]; }); });
+    const next = by(rows, (r) => r[1] + 0.2), bits = rows.map(() => Array.from({ length: 24 }, () => rnd() < 0.5));
+    return [
+      [6, () => { const [c, w] = next(), hot = rows[4][0] === c; return [...onBox(c, w, 0.24, 0.2, 0.88), hot ? 0.9 : 0.2]; }],
+      [4, () => { const r = next(), i = rows.indexOf(r), cols = Math.max(2, Math.round(r[1] / 0.07)), k = Math.floor(rnd() * cols), j = Math.floor(rnd() * 2); return [...onBall([r[0][0] + (k - (cols - 1) / 2) * 0.062, r[0][1] + (j - 0.5) * 0.09, 0.1], bits[i][(k * 2 + j) % 24] ? 0.017 : 0.007), bits[i][(k * 2 + j) % 24] ? 0.7 : 0.1]; }],
+    ];
+  },
+  // texts as stars: groups by meaning, and the question landing next to its own kind
+  galaxy() {
+    const hubs = [[0.42, 0.34, 0.2], [-0.5, 0.36, -0.15], [-0.42, -0.42, 0.3], [0.4, -0.44, -0.25], [0, 0.02, -0.55]], stars = hubs.flatMap((h, k) => Array.from({ length: 26 }, () => [onBall(h, 0.24 * Math.cbrt(rnd())), k])), q = [0.4, 0.3, 0.26];
+    const close = stars.filter((s) => s[1] === 0).sort((a, b) => len([a[0], q]) - len([b[0], q])).filter((s) => len([s[0], q]) > 0.17).slice(0, 7);
+    return [
+      [4.6, () => { const [c, k] = pick(stars); return [...onBall(c, 0.015), k ? 0.1 : 0.45]; }],
+      [2, () => { const [c] = pick(close); return [...onLine(q, c, 0.004), 0.9]; }],
+      [0.8, () => [...onBall(q, 0.042), 1]],
+      [1.6, () => { const h = pick(hubs), a = rnd() * TAU; return [...turn([Math.cos(a) * 0.27, 0, Math.sin(a) * 0.27], 0.5).map((v, i) => v + h[i]), 0]; }],
+      [1, () => { const p = onBall([0, 0, 0], 0.88); return [...p, 0]; }],
+    ];
+  },
+  // a drawer of pages, and the one that answers the question
+  pages() {
+    const n = 9, hit = 5, sheet = (i) => [(i - 4) * 0.155, i === hit ? 0.16 : -0.14, 0];
+    return [
+      [4.6, () => { const i = Math.floor(rnd() * n), [x, y] = sheet(i), s = rnd() < 0.5, t = rnd() - 0.5; return [x, y + (s ? t : pick([-0.5, 0.5])) * 0.92, (s ? pick([-0.5, 0.5]) : t) * 0.72, i === hit ? 0.9 : 0.15]; }],
+      [2.6, () => { const i = Math.floor(rnd() * n), [x, y] = sheet(i), r = Math.floor(rnd() * 6); return [x, y + 0.3 - r * 0.12, -0.26 + rnd() * (r === 5 ? 0.26 : 0.52), 0]; }],
+      [1.9, () => { const [x, y] = sheet(hit), r = Math.floor(rnd() * 6); return [x, y + 0.3 - r * 0.12 + (rnd() - 0.5) * 0.012, -0.26 + rnd() * (r === 5 ? 0.26 : 0.52), r === 1 || r === 2 ? 1 : 0.4]; }],
+      [0.9, () => { const s = pick([-1, 1]), t = rnd() * 2 - 1; return [...(rnd() < 0.6 ? [t * 0.74, -0.64, s * 0.42] : [s * 0.74, -0.64, t * 0.42]), 0.1]; }],
+    ];
+  },
+  // the next word: many options, one likely
+  odds() {
+    const from = [-0.42, 0, 0], bars = [0.62, 0.3, 0.19, 0.12, 0.06].map((w, i) => [[0.1, (2 - i) * 0.25, 0], w, i === 0]), y = (b) => b[0][1];
+    return [
+      [1.9, () => { const k = Math.floor(rnd() * 3); return [...onBox([-0.76 + k * 0.17, 0, 0], 0.13, 0.13, 0.13, 0.9), k === 2 ? 0.7 : 0.2]; }],
+      [2.6, () => { const b = pick(bars), t = rnd(), e = t * t * (3 - 2 * t); return [mix(from[0] + 0.07, 0.08, t), mix(0, y(b), e), Math.sin(t * Math.PI) * 0.1 * (y(b) || 0.4), b[2] ? 0.8 : 0]; }],
+      [5, () => { const b = rnd() < 0.42 ? bars[0] : pick(bars); return [...onBox([0.1 + b[1] / 2, y(b), 0], b[1], 0.13, 0.13, 0.7), b[2] ? 0.9 : 0.15]; }],
+    ];
+  },
+  // think, act, look: a loop with a tool at every stop
+  loop() {
+    const R = 0.62, arc = 0.72, at = (a, r = R) => [Math.cos(a) * r, Math.sin(a) * r, 0], stop = (k) => TAU / 4 + (k / 3) * TAU, k3 = () => Math.floor(rnd() * 3);
+    const span = TAU / 3 - arc;
+    return [
+      [3.6, () => { const a = stop(k3()) + arc / 2 + rnd() * span, q = rnd() * TAU; const p = at(a, R + Math.cos(q) * 0.028); return [p[0], p[1], Math.sin(q) * 0.028, 0.4]; }],
+      [1.3, () => { const a = stop(k3()) + arc / 2, t = rnd() * 0.17, s = pick([-1, 1]) * t * 0.62; return [...at(a + t, R + s), 1]; }],
+      [1.5, () => [...onBox(at(stop(0)), 0.24, 0.24, 0.24, 0.9), 0.5]],
+      [1.4, () => [...onBall(at(stop(1)), 0.145), 0.5]],
+      [1.4, () => { const c = at(stop(2)), u = rnd() * TAU, h = rnd(); return [c[0] + Math.cos(u) * 0.13, c[1] + (h < 0.7 ? pick([-0.13, 0, 0.13]) : (rnd() - 0.5) * 0.26), Math.sin(u) * 0.13, 0.5]; }],
+      [1.5, () => [...onBall([0, 0, 0], 0.17), 0.85]],
+    ];
+  },
+  shield() {
+    const half = [[0, 0.72], [0.2, 0.6], [0.4, 0.53], [0.58, 0.5], [0.58, 0.1], [0.52, -0.2], [0.36, -0.46], [0, -0.74]], rim = half.slice(1).flatMap((b, i) => [[half[i], b], [half[i].map((v, k) => (k ? v : -v)), b.map((v, k) => (k ? v : -v))]]), next = by(rim, len);
+    const tick = [[[-0.26, -0.02], [-0.07, -0.22]], [[-0.07, -0.22], [0.3, 0.24]]], stroke = by(tick, len);
+    return [
+      [4.6, () => { const [a, b] = next(), s = pick([1, 1, 0.84]), p = onLine(a, b, 0.006); return [p[0] * s, p[1] * s, pick([-0.12, 0.12]), s === 1 ? 0.35 : 0]; }],
+      [1.5, () => { const [a, b] = next(), p = onLine(a, b, 0.004); return [p[0], p[1], (rnd() - 0.5) * 0.24, 0]; }],
+      [3.2, () => { const [a, b] = stroke(), p = onLine(a, b, 0.06); return [p[0], p[1], (rnd() - 0.5) * 0.12, 1]; }],
+    ];
+  },
+  braces: () => solid('{ }', 1.5),
+  cloud() {
+    const puffs = [[-0.44, -0.08, 0.27], [-0.06, 0.12, 0.38], [0.42, -0.04, 0.31]], base = -0.35;
+    const inside = (x, y, me) => y < base || (y < -0.06 && x > -0.44 && x < 0.42) || puffs.some(([a, b, r], i) => i !== me && Math.hypot(x - a, y - b) < r);
+    const edge = () => { for (;;) { if (rnd() < 0.24) return [mix(-0.44, 0.42, rnd()), base]; const i = Math.floor(rnd() * 3), [a, b, r] = puffs[i], q = rnd() * TAU, x = a + Math.cos(q) * r, y = b + Math.sin(q) * r; if (!inside(x, y, i)) return [x, y]; } };
+    const up = [[[0, -0.28], [0, 0.22]], [[0, 0.24], [-0.15, 0.08]], [[0, 0.24], [0.15, 0.08]]], stroke = by(up, len);
+    return [
+      [5.6, () => [...edge(), pick([-0.15, 0.15]), 0.4]],
+      [1.6, () => [...edge(), (rnd() - 0.5) * 0.3, 0]],
+      [2, () => { const [a, b] = stroke(), p = onLine(a, b, 0.045); return [p[0], p[1], (rnd() - 0.5) * 0.1, 1]; }],
+    ];
+  },
   // a ribbon with no end
   endless: () => [[9, () => { const a = rnd() * TAU, w = pick([-1, 1, rnd() * 2 - 1]) * 0.15, k = 1 / (1 + Math.sin(a) ** 2), x = 0.84 * Math.cos(a) * k, y = 0.92 * Math.sin(a) * Math.cos(a) * k, q = a * 1.5; return [x, y + Math.cos(q) * w, Math.sin(a) * 0.3 + Math.sin(q) * w, Math.abs(w) > 0.149 ? 0.4 : 0]; }]],
 };
@@ -182,6 +324,8 @@ export function shapes(count, sizes) {
     seed = 11; const parts = make[name](), total = parts.reduce((s, p) => s + p[0], 0), at = new Float32Array(count * 3), hot = new Float32Array(count), group = new Float32Array(count).fill(-1);
     let i = 0, sum = 0;
     for (const [share, point] of parts) for (sum += share; i < Math.round((sum / total) * count); i++) { const [x, y, z, h = 0, g = -1] = point(); at.set([x, y, z], i * 3); hot[i] = h; group[i] = g; }
+    let far = 0; for (i = 0; i < at.length; i += 3) far = Math.max(far, Math.hypot(at[i], at[i + 1], at[i + 2]));
+    if (far > 0.93) for (i = 0; i < at.length; i++) at[i] *= 0.93 / far; // nothing touches the glass
     return { at, hot, group };
   })();
 }

@@ -5,17 +5,20 @@ const steps = $$('.step').map((el, i) => ({ el, i, in: $('.in', el), shape: el.d
 const ball = $('.ball'), titles = $$('[data-glass]'), ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const tech = steps.findIndex((s) => s.shape === 'globe');
 // how each sculpture is best seen: [turn, tilt, how far it sways]
-const view = { core: [0.3, 0.2, 0.5], question: [-0.45, 0.06, 0.4], letters: [-0.4, 0.1, 0.35], perceptron: [-0.62, 0.22, 0.25], winter: [-0.3, 0.05, 0.45], layers: [-0.5, 0.18, 0.3], king: [0.5, 0.2, 0.6], convolution: [-0.75, 0.24, 0.22], go: [0.4, 0.12, 0.25], attention: [-0.4, 0.2, 0.3], chat: [-0.42, 0.1, 0.35], agents: [0.2, 0.2, 0.6], cap: [0.5, 0.12, 0.4], forecast: [-0.45, 0.14, 0.25], blocks: [0.62, 0.42, 0.4], endless: [0.25, 0.12, 0.45] };
+const view = { core: [0.3, 0.2, 0.5], question: [-0.45, 0.06, 0.4], letters: [-0.4, 0.1, 0.35], perceptron: [-0.62, 0.22, 0.25], winter: [-0.3, 0.05, 0.45], layers: [-0.5, 0.18, 0.3], king: [0.5, 0.2, 0.6], convolution: [-0.75, 0.24, 0.22], go: [0.4, 0.12, 0.25], attention: [-0.4, 0.2, 0.3], chat: [-0.42, 0.1, 0.35], agents: [0.2, 0.2, 0.6], cap: [0.5, 0.12, 0.4], forecast: [-0.45, 0.14, 0.25], blocks: [0.62, 0.42, 0.4], endless: [0.25, 0.12, 0.45], teletype: [-0.4, 0.16, 0.3], tree: [-0.25, 0.08, 0.35], words: [-0.2, 0.1, 0.35], book: [0.2, 0.05, 0.35], protein: [0.2, 0.08, 0.5], stairs: [0, 0.28, 0.9], tokens: [-0.35, 0.12, 0.3], galaxy: [-0.2, 0.12, 0.45], pages: [0.75, 0.2, 0.25], odds: [-0.3, 0.12, 0.25], loop: [-0.25, 0.1, 0.4], shield: [-0.35, 0.08, 0.35], braces: [-0.4, 0.08, 0.35], cloud: [-0.35, 0.1, 0.35] };
+// the parts made for reading: the ball leaves with the scene before them and returns with the one after
+const plain = $$('[data-plain]');
 
 /* ---------- technology: a globe to turn, one topic in front at a time ---------- */
-const tags = $('.tags'), topics = $$('.topics button'), fact = $('.fact'), TAU = Math.PI * 2;
+const tags = $('.tags'), topics = $$('.topics button'), fact = $('.detail'), TAU = Math.PI * 2;
 const names = $$('button', tags).map((el) => ({ el, topic: +el.dataset.topic, at: el.dataset.at.split(',').map(Number) }));
 let topic = 0, spin = 0, aim = 0, held = null;
 const nearest = (t) => { const to = (-t / topics.length) * TAU; return to + Math.round((spin - to) / TAU) * TAU; };
 function choose(name) {
   names.forEach((n) => n.el.setAttribute('aria-pressed', n === name));
-  const { text, use, label } = name.el.dataset;
-  fact.replaceChildren(Object.assign(document.createElement('h3'), { textContent: name.el.textContent }), Object.assign(document.createElement('p'), { textContent: text }));
+  const { text, good, care, use, label, mine } = name.el.dataset, make = (tag, textContent, className = '') => Object.assign(document.createElement(tag), { textContent, className }), row = (a, b) => { const p = make('p', ` ${b}`, 'pair'); p.prepend(make('b', a)); return p; };
+  const head = make('h3', name.el.textContent); if (mine !== undefined) head.append(make('span', 'In my toolkit'));
+  fact.replaceChildren(head, make('p', text), row('Good for', good), row('Watch out for', care));
   if (use) { const a = Object.assign(document.createElement('a'), { className: 'link', href: `./#case-${use}`, textContent: label }); fact.append(a); }
 }
 function show(t, turn = true) {
@@ -33,10 +36,13 @@ const release = () => { if (held) { held = null; aim = nearest(topic); if (still
 tags.addEventListener('pointerup', release); tags.addEventListener('pointercancel', release);
 
 /* ---------- the ball: always in the same place, always something new inside ---------- */
-let lens, morph, masked = null, now = 0, state = null; const intro = { v: still ? 1 : 0 };
+let lens, morph, masked = null, now = 0, shift = 0, state = null; const intro = { v: still ? 1 : 0 };
 function pose(dt) {
-  const H = innerHeight, mid = H / 2, b = ball.getBoundingClientRect();
-  for (const s of steps) { const q = s.el.getBoundingClientRect(); s.c = q.top + q.height / 2; const off = Math.abs(s.c - mid) / H; s.o = 1 - ease(0.3, 0.52, off); s.in.style.setProperty('--o', s.o.toFixed(3)); }
+  const H = innerHeight, mid = H / 2; let dy = 0;
+  for (const el of plain) { const q = el.getBoundingClientRect(), up = q.top - H; if (up < 0 && q.bottom > 0) dy = -up < q.bottom ? up : q.bottom; }
+  if (dy !== shift) root.style.setProperty('--dy', `${(shift = dy)}px`);
+  const b = ball.getBoundingClientRect();
+  for (const s of steps) { const q = s.el.getBoundingClientRect(); s.c = q.top + q.height / 2; const off = Math.max(0, Math.abs(s.c - mid) - Math.max(0, q.height - H) / 2) / H; s.o = 1 - ease(0.3, 0.52, off); s.in.style.setProperty('--o', s.o.toFixed(3)); }
   let i = steps.findIndex((s) => s.c > mid); if (i < 0) i = steps.length;
   const A = Math.max(0, i - 1), B = Math.min(steps.length - 1, i), span = steps[B].c - steps[A].c, goal = A + (span ? clamp((mid - steps[A].c) / span) : 0);
   now += (goal - now) * (still || Math.abs(goal - now) > 2.5 ? 1 : 1 - Math.pow(0.86, dt * 60)); // a jump to a far year goes straight there
@@ -50,7 +56,7 @@ function pose(dt) {
   tags.classList.toggle('live', Math.abs(now - tech) < 0.24);
 
   const age = clamp(now / tech), p = { x: b.left + b.width / 2, y: b.top + b.height / 2, r: (b.width / 2) * mix(0.55, 1, intro.v), energy: mix(0.95, 0.42, ease(0, 1, now)) * intro.v, glow: intro.v, hue: mix(-0.25, 0.6, age), net: 0, form: 'layers', light: isLight() ? 1 : 0 };
-  const read = steps[here]; p.shades = [read.in.getBoundingClientRect()];
+  const read = steps[here]; p.shades = [...plain, read.in].map((el) => el.getBoundingClientRect()).filter((q) => q.bottom > 0 && q.top < H);
   const title = titles.find((el) => steps[here].el.contains(el));
   if (title) { const q = title.getBoundingClientRect(), dx = Math.max(q.left - p.x, 0, p.x - q.right), dy = Math.max(q.top - p.y, 0, p.y - q.bottom); if (Math.hypot(dx, dy) < p.r + 30) { p.text = title; p.textBox = q; p.textAlpha = 1; } }
   return p;
@@ -65,6 +71,9 @@ function draw(dt) {
     for (const n of names) { if (n.topic !== topic) continue; const [x, y, z] = n.at, X = x * c + z * s, Z = z * c - x * s, Y = y * C - Z * S, q = 1 / (1 - (y * S + Z * C) * 0.24) * 0.95; n.el.style.transform = `translate(${(R + X * q * R + dx).toFixed(1)}px,${(R - Y * q * R + dy).toFixed(1)}px) translate(-50%,-50%)`; }
   }
 }
+
+// on a phone the extra explanation waits behind a tap
+if (matchMedia('(max-width: 860px)').matches) $$('.idea').forEach((d) => (d.open = false));
 
 async function start() {
   await Promise.race([Promise.all([document.fonts.load('300 100px "Albert Sans"', 'A'), document.fonts.load('600 100px "Albert Sans"', 'A?')]).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 3000))]);

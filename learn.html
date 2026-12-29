@@ -6,7 +6,7 @@
 <title>Learn: the history of AI in 3D | Vedant Balapurkar</title>
 <meta name="author" content="Vedant Balapurkar">
 <meta name="copyright" content="© {{year}} Vedant Balapurkar. All rights reserved.">
-<meta name="description" content="Scroll through the history of AI in 3D, from Turing’s question in 1950 to today’s agents, explore the technology in use now, and see how Vedant Balapurkar learned it.">
+<meta name="description" content="Scroll through the history of AI in 3D, from Turing’s question in 1950 to today’s agents, see how a modern AI system answers a question, explore the technology in use now, and learn how Vedant Balapurkar learned it.">
 <meta name="theme-color" content="#07080c">
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
 <meta property="og:type" content="website">
@@ -41,8 +41,8 @@
 <section class="step opening" data-shape="core" id="top">
   <h1 class="huge" data-glass><span class="ln">From one</span> <span class="ln">question to</span> <span class="ln">AI agents</span></h1>
   <div class="in">
-    <p class="lead">The history of AI in 3D, the technology in use today, and how I learned it.</p>
-    <p class="acts"><a class="btn" href="#y1950">Start in 1950</a><a class="link" href="#technology">Technology</a><a class="link" href="#learning">My learning</a></p>
+    <p class="lead">The history of AI in 3D, how it works today, the tools behind it, and how I learned it.</p>
+    <p class="acts"><a class="btn" href="#y1950">Start in 1950</a><a class="link" href="#how">How it works</a><a class="link" href="#technology">Technology</a><a class="link" href="#learning">My learning</a></p>
   </div>
 </section>
 
@@ -52,19 +52,46 @@
   <nav class="rail" aria-label="Years">{{years}}</nav>
 </section>
 
+<section aria-labelledby="h-how">
+  <div class="step chapter" id="how" data-shape="chat"><div class="in">
+    <h2 id="h-how">What happens when you ask</h2>
+    <p class="lead">Follow one question through a modern AI system, from the first word to the last check.</p>
+    <p class="ask">Can I return my order after 20 days?</p>
+  </div></div>
+  {{how}}
+  <nav class="rail" aria-label="Steps">{{stages}}</nav>
+</section>
+
 <section class="step tech" id="technology" data-shape="globe" aria-labelledby="h-tech">
   <div class="in">
     <h2 id="h-tech">What runs AI today</h2>
     <p class="hint">Turn the globe, or pick a topic. Then choose a name.</p>
     <div class="topics" role="group" aria-label="Topics">{{topics}}</div>
-    <div class="fact" aria-live="polite"></div>
+    <div class="detail" aria-live="polite"></div>
   </div>
   <div class="tags">{{tags}}</div>
 </section>
 
+<section class="read" data-plain id="guide" aria-labelledby="h-guide">
+  <h2 id="h-guide">Which approach, and when</h2>
+  <p class="lead">Start at the top. Move down only when the simpler option isn’t enough.</p>
+  <table><thead><tr><th scope="col">Approach</th><th scope="col">Use it when</th><th scope="col">Watch out for</th><th scope="col">See it in</th></tr></thead><tbody>{{guide}}</tbody></table>
+</section>
+
 <section id="learning" aria-labelledby="h-learning">
-  <h2 class="sr" id="h-learning">How I learned it</h2>
+  <div class="step chapter" data-shape="core"><div class="in">
+    <h2 id="h-learning">How I learned it</h2>
+    <p class="lead">From a degree in AI to building agents, one step at a time.</p>
+  </div></div>
   {{learning}}
+</section>
+
+<section class="read" data-plain id="papers" aria-labelledby="h-papers">
+  <h2 id="h-papers">Papers worth reading</h2>
+  <p class="lead">The original work behind this page, oldest first.</p>
+  <ol class="papers">{{papers}}</ol>
+  <h2 class="second" id="words">AI words, in plain English</h2>
+  <dl class="terms">{{terms}}</dl>
 </section>
 
 <section class="step ending" data-shape="core">

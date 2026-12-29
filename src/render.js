@@ -6,7 +6,7 @@ import { blueprints } from './blueprints.js';
 import { deep } from './deep.js';
 import { diagrams } from './diagrams.js';
 import { picture } from './focus.js';
-import { history, learning, technology } from './story.js';
+import { guide, history, how, learning, papers, technology, terms } from './story.js';
 import { place } from './shapes.js';
 import { skillGraphics, workflowGraphic } from './motion.js';
 
@@ -55,6 +55,14 @@ const scale = (id) => `<section class="scale"><h3>Built to scale</h3><div class=
 const status = (id) => `<p class="status${deep[id].status.live ? ' live-now' : ''}">${deep[id].status.text}</p>`;
 // the same node layout, as a compact string the lens can draw
 const lensForm = ({ nodes, edges }) => `flow:${nodes.map(([, x, y, , , kind]) => `${x},${y},${{ ai: 'a', tool: 't', human: 'h' }[kind] ?? 'i'}`).join(';')}|${edges.map((e) => e.slice(0, 2).map((id) => nodes.findIndex((n) => n[0] === id)).join('-')).join(',')}`;
+
+// pieces of the Learn page
+const step = (shape, html, id) => `<article class="step"${id ? ` id="${id}"` : ''} data-shape="${shape}"><div class="in">${html}</div></article>`;
+const idea1 = (label, text) => `<details class="idea" open><summary>${label}</summary><p>${text}</p></details>`;
+const designed = (id) => blueprints.some((b) => b.id === id), caseName = (id) => [...c.projects, ...blueprints].find((p) => p.id === id).title;
+const useLabel = (id) => `${designed(id) ? 'See it in a design' : 'Where I used it'}: ${caseName(id)}`;
+// "in my toolkit" is never typed by hand: it is true only if the tool is named in Expertise or in a project
+const kit = JSON.stringify([c.expertise.map((e) => e.tech), c.projects.map((p) => p.tech)]).toLowerCase(), mine = (n) => kit.includes(n.toLowerCase());
 
 const titles = {
   medlearn: 'MedLearn', transcriber: 'Live|transcriber', shopping: 'Shopping|agents',
@@ -144,11 +152,16 @@ const parts = {
   certs: c.certs.map(([n, o, d]) => `<li><h4>${n}</h4><p>${o}</p><p>${d}</p></li>`).join(''),
   courses: c.courses.join(', '),
   // the Learn page
-  history: history.map(([y, shape, h, text, today]) => `<article class="step" id="y${y.toLowerCase()}" data-shape="${shape}"><div class="in"><p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p><p class="still"><b>${y === 'Now' ? 'My part' : 'Today'}</b> ${today}</p></div></article>`).join(''),
+  history: history.map(([y, shape, h, text, idea, today]) => step(shape, `<p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p>${idea1('How it worked', idea)}<p class="still"><b>${y === 'Now' ? 'My part' : shape === 'protein' ? 'Since then' : 'Today'}</b> ${today}</p>`, `y${y.toLowerCase()}`)).join(''),
   years: history.map(([y]) => `<a href="#y${y.toLowerCase()}">${y}</a>`).join(''),
+  how: how.map(([n, shape, h, text, label, ex, why]) => step(shape, `<p class="yr word">${n}</p><h3>${h}</h3><p class="story">${text}</p><div class="eg"><p>${label}</p><ul class="facts">${ex.map((x) => (x[0] === '*' ? `<li class="hit">${x.slice(1)}</li>` : `<li>${x}</li>`)).join('')}</ul></div><p class="still"><b>Why it matters</b> ${why}</p>`, `how-${n.toLowerCase()}`)).join(''),
+  stages: how.map(([n]) => `<a href="#how-${n.toLowerCase()}">${n}</a>`).join(''),
   topics: technology.map(([t], i) => `<button type="button" aria-pressed="${!i}">${t}</button>`).join(''),
-  tags: technology.map(([, items], t) => items.map(([n, text, use], i) => `<button type="button" data-topic="${t}" data-at="${place(t, technology.length, i, items.length).map((v) => v.toFixed(3))}" data-text="${text}"${use ? ` data-use="${use}" data-label="${blueprints.some((b) => b.id === use) ? 'See it in a design' : 'Where I used it'}: ${[...c.projects, ...blueprints].find((p) => p.id === use).title}"` : ''}>${n}</button>`).join('')).join(''),
-  learning: learning.map(([y, shape, h, text, facts]) => `<article class="step" data-shape="${shape}"><div class="in"><p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p>${list(facts, 'facts')}</div></article>`).join(''),
+  tags: technology.map(([, items], t) => items.map(([n, text, good, care, use], i) => `<button type="button" data-topic="${t}" data-at="${place(t, technology.length, i, items.length).map((v) => v.toFixed(3))}" data-text="${text}" data-good="${good}" data-care="${care}"${mine(n) ? ' data-mine' : ''}${use ? ` data-use="${use}" data-label="${useLabel(use)}"` : ''}>${n}</button>`).join('')).join(''),
+  guide: guide.map(([n, when, care, use]) => `<tr><th scope="row">${n}</th><td data-h="Use it when">${when}</td><td data-h="Watch out for">${care}</td><td data-h="See it in"><a class="link" href="./#case-${use}">${caseName(use)}</a>${designed(use) ? ' <span>design</span>' : ''}</td></tr>`).join(''),
+  papers: papers.map(([y, t, who, why, url]) => `<li><span class="when">${y}</span><div><h3><a href="${url}" target="_blank" rel="noopener">${t}${icon(ArrowUpRight)}</a></h3><p>${who}. ${why}</p></div></li>`).join(''),
+  terms: terms.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join(''),
+  learning: learning.map(([y, shape, h, text, facts, uses = []]) => step(shape, `<p class="yr">${y}</p><h3>${h}</h3><p class="story">${text}</p>${facts.length ? list(facts, 'facts') : ''}${uses.length ? `<p class="cases">${uses.map((u) => `<a class="link" href="./#case-${u}">${caseName(u)}</a>`).join('')}</p>` : ''}`)).join(''),
   ...c.person,
   mailShow: c.person.email.replace('@', '<wbr>@'),
   iUp: icon(ArrowUpRight), iDl: icon(Download), iCopy: icon(Copy), iDown: icon(ArrowDown), iMail: icon(Mail), iSun: icon(Sun, 'sun'), iMoon: icon(Moon, 'moon'),
